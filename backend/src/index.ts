@@ -1,4 +1,6 @@
 import { app } from './app.js'
+import { authSecret } from './auth/router.js'
+import { AuthSession, User } from './auth/user.js'
 import { connectDatabase, databaseName } from './database.js'
 
 const host = process.env.HOST || 'localhost'
@@ -12,12 +14,20 @@ async function start() {
   }
 
   try {
+    authSecret()
+  } catch {
+    console.error('Set JWT_SECRET to at least 32 random bytes encoded as hex.')
+    process.exitCode = 1
+    return
+  }
+
+  try {
     await connectDatabase()
+    await Promise.all([User.init(), AuthSession.init()])
     console.log('MongoDB connected to %s.', databaseName)
   } catch {
     console.error('MongoDB connection failed. Check MONGODB_URI and database access.')
-    process.exitCode = 1
-    return
+    process.exit(1)
   }
 
   app.listen(port, host, (error?: Error) => {

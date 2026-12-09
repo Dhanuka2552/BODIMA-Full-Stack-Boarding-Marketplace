@@ -3,14 +3,12 @@ import { useState } from 'react'
 import { ListingCard } from './components/ListingCard'
 import { MarketplaceSections } from './components/MarketplaceSections'
 import { SearchForm } from './components/SearchForm'
-import { SiteFooter, SiteHeader } from './components/SiteChrome'
 import { emptyFilters, locations, type Filters } from './data/listings'
 import { useProperties } from './data/useProperties'
 
-export default function App() {
+export default function App({ favorites, toggleFavorite }: { favorites: string[]; toggleFavorite: (id: string) => void }) {
   const [draft, setDraft] = useState<Filters>(emptyFilters)
   const [applied, setApplied] = useState<Filters>(emptyFilters)
-  const [favorites, setFavorites] = useState<string[]>([])
   const [savedOnly, setSavedOnly] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const request = useProperties(applied, attempt)
@@ -29,13 +27,7 @@ export default function App() {
     heading?.scrollIntoView({ block: 'start' })
   }
 
-  function toggleFavorite(id: string) {
-    setFavorites(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
-  }
-
   return (
-    <div id="home">
-      <SiteHeader />
       <main id="main-content" tabIndex={-1}>
         <section className="hero-band" aria-labelledby="hero-heading">
           <div className="container-shell hero">
@@ -104,7 +96,5 @@ export default function App() {
         </section>
         <MarketplaceSections />
       </main>
-      <SiteFooter />
-    </div>
   )
 }

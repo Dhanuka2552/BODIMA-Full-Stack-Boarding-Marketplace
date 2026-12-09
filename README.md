@@ -17,11 +17,17 @@ From the repository root in PowerShell:
 ```powershell
 npm ci --prefix frontend
 npm ci --prefix backend
-Copy-Item backend/.env.example backend/.env
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 npm.cmd run seed --prefix backend
 ```
 
 The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. For a future Atlas connection, set `MONGODB_URI` there and use the `bodima` database. The frontend uses `http://localhost:5000` by default and accepts `VITE_API_BASE_URL` for a different API base URL.
+
+Generate a local JWT signing secret and set `JWT_SECRET` in `backend/.env` before starting the backend.
+
+```powershell
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
 
 ## Run locally
 
@@ -53,3 +59,4 @@ The frontend and backend each produce a `dist/` directory. Run the compiled back
 - `frontend/` contains React, Vite, TypeScript, and Tailwind CSS.
 - `backend/` contains Express, TypeScript, and Mongoose.
 - `docs/` contains [Phase 1 architecture](docs/phase-1.md), [Phase 2 photo sources](docs/phase-2.md), and the [Phase 3 database and API reference](docs/phase-3.md).
+- See the [Phase 4 authentication reference](docs/phase-4.md) for signup, roles, sessions, and API usage.

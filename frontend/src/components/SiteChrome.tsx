@@ -1,23 +1,41 @@
 import { ArrowUpRight, House, Menu, X } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/context'
 
 const links = [
-  ['#home', 'Home'],
-  ['#boardings', 'Find Boarding'],
-  ['#how-it-works', 'How It Works'],
+  ['/', 'Home'],
+  ['/#boardings', 'Find Boarding'],
+  ['/#how-it-works', 'How It Works'],
 ] as const
 
 function Brand() {
   return (
-    <a className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight" href="#home">
+    <Link className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight" to="/">
       <span className="grid size-9 place-items-center rounded-xl bg-brand-dark text-white"><House size={20} aria-hidden="true" /></span>
       BODIMA
-    </a>
+    </Link>
   )
 }
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [error, setError] = useState('')
+  const { user, checking, logout } = useAuth()
+
+  async function signOut() {
+    setLeaving(true)
+    setError('')
+    try {
+      await logout()
+      setOpen(false)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to log out. Please try again.')
+    } finally {
+      setLeaving(false)
+    }
+  }
 
   return (
     <header className="border-b border-line bg-white" onKeyDown={event => {
@@ -34,14 +52,22 @@ export function SiteHeader() {
         </button>
         <nav id="main-navigation" aria-label="Main navigation" className={open ? 'main-nav is-open' : 'main-nav'}>
           <div className="nav-links">
-            {links.map(([url, label]) => <a key={url} href={url} onClick={() => setOpen(false)}>{label}</a>)}
+            {links.map(([url, label]) => <Link key={url} to={url} onClick={() => setOpen(false)}>{label}</Link>)}
           </div>
           <div className="nav-actions">
-            <a href="#login" onClick={() => setOpen(false)}>Login</a>
-            <a className="button button-outline" href="#owners" onClick={() => setOpen(false)}>List Your Property <ArrowUpRight size={16} aria-hidden="true" /></a>
+            {user ? (
+              <>
+                <Link to="/account" onClick={() => setOpen(false)}>My Account</Link>
+                <button className="min-h-11 hover:underline disabled:opacity-60" type="button" onClick={() => void signOut()} disabled={leaving}>{leaving ? 'Logging out…' : 'Log out'}</button>
+              </>
+            ) : !checking && <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}
+            <Link className="button button-outline" to={user?.role === 'property_owner' ? '/owner' : '/#owners'} onClick={() => setOpen(false)}>
+              {user?.role === 'property_owner' ? 'Owner area' : 'List Your Property'} <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </nav>
       </div>
+      {error && <p className="container-shell pb-3 text-sm text-red-800" role="alert">{error}</p>}
     </header>
   )
 }
@@ -55,13 +81,13 @@ export function SiteFooter() {
           <nav aria-label="Footer navigation">
             <h2 className="mb-3 font-semibold">Explore</h2>
             <ul className="grid gap-2 text-sm text-muted">
-              {links.map(([url, label]) => <li key={url}><a className="hover:underline" href={url}>{label}</a></li>)}
-              <li><a className="hover:underline" href="#owners">For property owners</a></li>
+              {links.map(([url, label]) => <li key={url}><Link className="hover:underline" to={url}>{label}</Link></li>)}
+              <li><Link className="hover:underline" to="/#owners">For property owners</Link></li>
             </ul>
           </nav>
-          <div className="grid content-start gap-2 text-sm text-muted" id="login" tabIndex={-1}>
+          <div className="grid content-start gap-2 text-sm text-muted">
             <h2 className="font-semibold text-ink">Account &amp; contact</h2>
-            <p>Login and account management are planned.</p>
+            <Link className="hover:underline" to="/account">Your BODIMA account</Link>
             <p>Support email and phone details will be published at launch.</p>
           </div>
         </div>

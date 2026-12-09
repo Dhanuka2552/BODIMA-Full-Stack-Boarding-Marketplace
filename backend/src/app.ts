@@ -1,12 +1,8 @@
 import express, { type ErrorRequestHandler } from 'express'
 import mongoose, { type QueryFilter, type InferSchemaType } from 'mongoose'
 import { genderPreferences, Property, roomTypes } from './property.js'
-
-class HttpError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message)
-  }
-}
+import { createAuthRouter } from './auth/router.js'
+import { HttpError } from './http-error.js'
 
 const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
 const filterNames = new Set(['location', 'budget', 'roomType', 'genderPreference'])
@@ -68,9 +64,17 @@ app.use((request, response, next) => {
   if (origin) {
     if (!allowedOrigins.has(origin)) return next(new HttpError(403, 'Origin is not allowed.'))
     response.set('Access-Control-Allow-Origin', origin)
+    response.set('Access-Control-Allow-Credentials', 'true')
+    if (request.method === 'OPTIONS') {
+      response.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+      response.set('Access-Control-Allow-Headers', 'Content-Type, X-Bodima-CSRF')
+      return response.status(204).end()
+    }
   }
   next()
 })
+
+app.use('/api/auth', createAuthRouter(allowedOrigins))
 
 app.get('/api/health', (_request, response) => {
   const ready = mongoose.connection.readyState === 1
@@ -105,6 +109,14 @@ const handleError: ErrorRequestHandler = (error: unknown, _request, response, ne
   if (response.headersSent) return next(error)
   if (error instanceof HttpError) {
     response.status(error.status).json({ error: error.message })
+    return
+  }
+  if (error instanceof SyntaxError && 'status' in error && error.status === 400) {
+    response.status(400).json({ error: 'Invalid JSON.' })
+    return
+  }
+  if (error instanceof Error && 'status' in error && error.status === 413) {
+    response.status(413).json({ error: 'Request body is too large.' })
     return
   }
   console.error('BODIMA API request failed.', error instanceof Error ? error.name : 'Unknown error')

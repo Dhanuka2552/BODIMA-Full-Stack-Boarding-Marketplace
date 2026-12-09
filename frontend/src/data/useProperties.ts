@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { Filters, Listing } from './listings'
+import { apiBaseUrl } from './api'
 
 type RequestState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'success'; listings: Listing[] }
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '')
-
 export function useProperties(filters: Filters, attempt: number): RequestState {
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()
-  const url = `${baseUrl}/api/properties${query ? `?${query}` : ''}`
+  const url = `${apiBaseUrl}/api/properties${query ? `?${query}` : ''}`
   const [result, setResult] = useState<{ url: string; attempt: number; state: RequestState }>()
 
   useEffect(() => {
