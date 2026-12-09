@@ -26,9 +26,9 @@
   .button-outline { @apply border border-line bg-white text-brand-dark hover:border-brand-primary hover:bg-brand-background; }
   .skip-link { @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:p-3; }
   .header-inner { @apply relative flex min-h-18 items-center justify-between gap-3; }
-  .menu-toggle { @apply grid size-11 place-items-center rounded-xl border border-line text-brand-dark md:hidden; }
-  .main-nav { @apply hidden items-center text-sm font-semibold md:flex md:flex-1 md:justify-end md:gap-6 lg:gap-14; }
-  .main-nav.is-open { @apply absolute inset-x-0 top-full z-20 grid gap-4 border-b border-line bg-white px-5 py-4 shadow-lg md:static md:flex md:border-0 md:p-0 md:shadow-none; }
+  .menu-toggle { @apply grid size-11 place-items-center rounded-xl border border-line text-brand-dark lg:hidden; }
+  .main-nav { @apply hidden items-center text-sm font-semibold lg:flex lg:flex-1 lg:justify-end lg:gap-8 xl:gap-14; }
+  .main-nav.is-open { @apply absolute inset-x-0 top-full z-20 grid gap-4 border-b border-line bg-white px-5 py-4 shadow-lg lg:static lg:flex lg:border-0 lg:p-0 lg:shadow-none; }
   .nav-links, .nav-actions { @apply flex flex-wrap items-center gap-x-5 gap-y-3; }
   .main-nav a:not(.button) { @apply inline-flex min-h-11 items-center hover:text-brand-accent hover:underline; }
   .hero-band { background: linear-gradient(180deg, #f2fbf8 0%, #f2fbf8 87%, #fff 87%); }
@@ -50,6 +50,13 @@
   .info-card { @apply rounded-2xl border border-line p-5; }
   .icon-tile { @apply rounded-xl bg-brand-background p-2.5 text-brand-accent; }
   .owner-panel { @apply flex items-center justify-between gap-8 rounded-[1.5rem] bg-brand-dark p-7 text-white sm:p-11; }
+  .auth-layout { @apply grid max-w-5xl gap-5 py-8 sm:py-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8; }
+  .auth-aside { @apply rounded-[1.5rem] bg-brand-dark p-6 text-white sm:p-9; }
+  .auth-card { @apply rounded-[1.5rem] border border-line bg-white p-5 shadow-[0_8px_36px_rgba(19,78,74,0.08)] sm:p-8; }
+  .auth-label { @apply mb-1.5 block text-sm font-semibold; }
+  .auth-input { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base text-ink; }
+  .auth-input.pr-14 { @apply pr-14; }
+  .password-toggle { @apply absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-brand-accent; }
 }
 
 @media (prefers-reduced-motion: reduce) {

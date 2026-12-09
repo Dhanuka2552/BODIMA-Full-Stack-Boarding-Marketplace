@@ -1,6 +1,6 @@
 # BODIMA development guidelines
 
-- Follow the approved phase scope. Phase 3 covers the marketplace homepage, the read-only property API, and MongoDB access limited to the `bodima` database. Authentication, payments, public write endpoints, and deployment require approval for a later phase.
+- Follow the approved phase scope. Phase 4 adds account authentication while preserving the marketplace and read-only property API. Payments, property write endpoints, and deployment remain outside this phase.
 - Keep frontend code in `frontend/`, backend code in `backend/`, and project documentation in `docs/`.
 - Use React, Vite, strict TypeScript, and Tailwind CSS for the frontend. Use Express, strict TypeScript, and Mongoose for the backend.
 - Preserve the brand identity with Poppins, the tagline “Find your second home.”, and the brand colors defined in `frontend/src/styles.css`.

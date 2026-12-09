@@ -1,0 +1,136 @@
+import { randomUUID } from 'node:crypto'
+import bcrypt from 'bcrypt'
+import express, { type CookieOptions, type Request, type RequestHandler, type Response } from 'express'
+import { rateLimit } from 'express-rate-limit'
+import jwt, { type JwtPayload } from 'jsonwebtoken'
+import mongoose from 'mongoose'
+import { HttpError } from '../http-error.js'
+import { AuthSession, User, type Role } from './user.js'
+import { loginInput, registrationInput } from './validation.js'
+
+const cookieName = 'bodima_session'
+const lifetimeSeconds = 8 * 60 * 60
+const bcryptCost = 12
+const issuer = 'bodima-api'
+const audience = 'bodima-web'
+const dummyHash = bcrypt.hash(randomUUID(), bcryptCost)
+
+export function authSecret() {
+  const secret = process.env.JWT_SECRET
+  if (!secret || !/^[a-f0-9]{64,}$/i.test(secret)) {
+    throw new Error('Set JWT_SECRET to at least 32 random bytes encoded as hex.')
+  }
+  return secret
+}
+
+function cookieOptions(): CookieOptions {
+  return { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/api/auth' }
+}
+
+function sessionClaims(request: Request): { sessionId: string; userId: string } | undefined {
+  const token = request.headers.cookie?.split(';').map(part => part.trim())
+    .find(part => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1)
+  if (!token) return
+  let claims: string | JwtPayload
+  try {
+    claims = jwt.verify(token, authSecret(), { algorithms: ['HS256'], issuer, audience })
+  } catch {
+    return
+  }
+  if (typeof claims === 'string' || typeof claims.jti !== 'string'
+    || typeof claims.sub !== 'string' || !mongoose.isObjectIdOrHexString(claims.sub)) return
+  return { sessionId: claims.jti, userId: claims.sub }
+}
+
+async function issueSession(request: Request, response: Response, userId: string) {
+  const previous = sessionClaims(request)
+  if (previous) await AuthSession.deleteOne({ _id: previous.sessionId, userId: previous.userId })
+
+  const sessionId = randomUUID()
+  const token = jwt.sign({}, authSecret(), {
+    algorithm: 'HS256', issuer, audience, subject: userId, jwtid: sessionId, expiresIn: lifetimeSeconds,
+  })
+  await AuthSession.create({ _id: sessionId, userId, expiresAt: new Date(Date.now() + lifetimeSeconds * 1000) })
+  response.cookie(cookieName, token, { ...cookieOptions(), maxAge: lifetimeSeconds * 1000 })
+}
+
+function requireUser(role?: Role): RequestHandler {
+  return async (request, response, next) => {
+    const claims = sessionClaims(request)
+    if (!claims) throw new HttpError(401, 'Sign in to continue.')
+    const session = await AuthSession.exists({ _id: claims.sessionId, userId: claims.userId, expiresAt: { $gt: new Date() } })
+    if (!session) throw new HttpError(401, 'Sign in to continue.')
+    const user = await User.findById(claims.userId)
+    if (!user) throw new HttpError(401, 'Sign in to continue.')
+    if (role && user.role !== role) throw new HttpError(403, 'Your account cannot access this area.')
+    response.locals.user = publicUser(user)
+    next()
+  }
+}
+
+function publicUser(user: InstanceType<typeof User>) {
+  return { id: user.id as string, fullName: user.fullName, email: user.email, phone: user.phone, role: user.role }
+}
+
+function mutationLimit(limit: number, skipSuccessfulRequests = false) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    skipSuccessfulRequests,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too many attempts. Try again in 15 minutes.' },
+  })
+}
+
+export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
+  const router = express.Router()
+  router.use((request, response, next) => {
+    response.set('Cache-Control', 'no-store')
+    if (request.method === 'POST') {
+      const origin = request.get('Origin')
+      if (!origin || !allowedOrigins.has(origin) || request.get('X-Bodima-CSRF') !== '1') {
+        return next(new HttpError(403, 'The request could not be verified.'))
+      }
+      if (!request.is('application/json')) return next(new HttpError(415, 'Send an application/json body.'))
+    }
+    next()
+  })
+  router.use(express.json({ limit: '8kb' }))
+
+  router.post('/register', mutationLimit(8), async (request, response) => {
+    const { fullName, email, phone, password, role } = registrationInput(request.body)
+    if (await User.exists({ email })) throw new HttpError(409, 'An account already exists for this email.')
+    const passwordHash = await bcrypt.hash(password, bcryptCost)
+    let user
+    try {
+      user = await User.create({ fullName, email, phone, passwordHash, role })
+    } catch (error) {
+      if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+        throw new HttpError(409, 'An account already exists for this email.')
+      }
+      throw error
+    }
+    await issueSession(request, response, user.id)
+    response.status(201).json({ user: publicUser(user) })
+  })
+
+  router.post('/login', mutationLimit(10, true), async (request, response) => {
+    const { email, password } = loginInput(request.body)
+    const user = await User.findOne({ email }).select('+passwordHash')
+    const matches = await bcrypt.compare(password, user?.passwordHash ?? await dummyHash)
+    if (!user || !matches) throw new HttpError(401, 'Email or password is incorrect.')
+    await issueSession(request, response, user.id)
+    response.json({ user: publicUser(user) })
+  })
+
+  router.post('/logout', async (request, response) => {
+    const claims = sessionClaims(request)
+    if (claims) await AuthSession.deleteOne({ _id: claims.sessionId, userId: claims.userId })
+    response.clearCookie(cookieName, cookieOptions()).status(204).end()
+  })
+
+  router.get('/me', requireUser(), (_request, response) => response.json({ user: response.locals.user }))
+  router.get('/owner', requireUser('property_owner'), (_request, response) => response.json({ user: response.locals.user }))
+  return router
+}
