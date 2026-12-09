@@ -1,0 +1,114 @@
+import express, { type ErrorRequestHandler } from 'express'
+import mongoose, { type QueryFilter, type InferSchemaType } from 'mongoose'
+import { genderPreferences, Property, roomTypes } from './property.js'
+
+class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+  }
+}
+
+const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
+const filterNames = new Set(['location', 'budget', 'roomType', 'genderPreference'])
+
+function readFilter(value: unknown) {
+  if (typeof value !== 'string') throw new HttpError(400, 'Each filter must have a single value.')
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 100) {
+    throw new HttpError(400, 'Invalid filter value.')
+  }
+  return trimmed
+}
+
+function readChoice<T extends string>(value: unknown, options: readonly T[]) {
+  const text = readFilter(value)
+  const choice = options.find(option => option === text)
+  if (!choice) throw new HttpError(400, 'Invalid filter value.')
+  return choice
+}
+
+function publicFilter(query: express.Request['query']) {
+  for (const name of Object.keys(query)) {
+    if (!filterNames.has(name)) throw new HttpError(400, `Unsupported filter: ${name}`)
+  }
+
+  const filter: QueryFilter<InferSchemaType<typeof Property.schema>> = {
+    status: 'published',
+    isAvailable: true,
+  }
+
+  if (query.location !== undefined) {
+    const location = readFilter(query.location)
+    const escaped = location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    filter.location = new RegExp(`^${escaped}$`, 'i')
+  }
+  if (query.budget !== undefined) {
+    const budget = readFilter(query.budget)
+    if (!/^\d+$/.test(budget) || !Number.isSafeInteger(Number(budget)) || Number(budget) < 1) {
+      throw new HttpError(400, 'Budget must be a positive whole number in LKR.')
+    }
+    filter.monthlyRent = { $lte: Number(budget) }
+  }
+  if (query.roomType !== undefined) filter.roomType = readChoice(query.roomType, roomTypes)
+  if (query.genderPreference !== undefined) {
+    const preference = readChoice(query.genderPreference, genderPreferences)
+    filter.genderPreference = { $in: [preference, 'Any gender'] }
+  }
+
+  return filter
+}
+
+const publicFields = 'title description location monthlyRent securityDeposit roomType genderPreference amenities images nearbyUniversities isAvailable status isDemo createdAt updatedAt'
+
+export const app = express()
+app.disable('x-powered-by')
+app.use((request, response, next) => {
+  response.vary('Origin')
+  const origin = request.get('Origin')
+  if (origin) {
+    if (!allowedOrigins.has(origin)) return next(new HttpError(403, 'Origin is not allowed.'))
+    response.set('Access-Control-Allow-Origin', origin)
+  }
+  next()
+})
+
+app.get('/api/health', (_request, response) => {
+  const ready = mongoose.connection.readyState === 1
+  response.status(ready ? 200 : 503).json({
+    status: ready ? 'ok' : 'unavailable',
+    service: 'bodima-api',
+    database: ready ? 'connected' : 'disconnected',
+  })
+})
+
+app.get('/api/properties', async (request, response) => {
+  const properties = await Property.find(publicFilter(request.query))
+    .select(publicFields)
+    .sort({ createdAt: 1, _id: 1 })
+    .lean()
+  response.json(properties)
+})
+
+app.get('/api/properties/:id', async (request, response) => {
+  const { id } = request.params
+  if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
+  const property = await Property.findOne({ _id: id, status: 'published', isAvailable: true })
+    .select(publicFields)
+    .lean()
+  if (!property) throw new HttpError(404, 'Property not found.')
+  response.json(property)
+})
+
+app.use((_request, _response, next) => next(new HttpError(404, 'Route not found.')))
+
+const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+  if (response.headersSent) return next(error)
+  if (error instanceof HttpError) {
+    response.status(error.status).json({ error: error.message })
+    return
+  }
+  console.error('BODIMA API request failed.', error instanceof Error ? error.name : 'Unknown error')
+  response.status(500).json({ error: 'The request could not be completed.' })
+}
+
+app.use(handleError)

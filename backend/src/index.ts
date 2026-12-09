@@ -1,0 +1,32 @@
+import { app } from './app.js'
+import { connectDatabase, databaseName } from './database.js'
+
+const host = process.env.HOST || 'localhost'
+const port = Number(process.env.PORT || 5000)
+
+async function start() {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    console.error('PORT must be an integer between 1 and 65535.')
+    process.exitCode = 1
+    return
+  }
+
+  try {
+    await connectDatabase()
+    console.log('MongoDB connected to %s.', databaseName)
+  } catch {
+    console.error('MongoDB connection failed. Check MONGODB_URI and database access.')
+    process.exitCode = 1
+    return
+  }
+
+  app.listen(port, host, (error?: Error) => {
+    if (error) {
+      console.error('BODIMA API could not listen on %s:%d. %s', host, port, error.message)
+      process.exit(1)
+    }
+    console.log('BODIMA API listening on %s:%d', host, port)
+  })
+}
+
+void start()

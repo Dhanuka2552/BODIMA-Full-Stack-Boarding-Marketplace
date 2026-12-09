@@ -1,0 +1,55 @@
+# BODIMA
+
+**Find your second home.**
+
+BODIMA is a Sri Lankan boarding accommodation marketplace for university students and working professionals. The homepage loads properties from a read-only Express API backed by MongoDB. Favorites are held in the current page session.
+
+## Requirements
+
+- Node.js 24 and npm
+- Git for version control
+- A running local MongoDB Community Server on port 27017
+
+## Install and configure
+
+From the repository root in PowerShell:
+
+```powershell
+npm ci --prefix frontend
+npm ci --prefix backend
+Copy-Item backend/.env.example backend/.env
+npm.cmd run seed --prefix backend
+```
+
+The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. For a future Atlas connection, set `MONGODB_URI` there and use the `bodima` database. The frontend uses `http://localhost:5000` by default and accepts `VITE_API_BASE_URL` for a different API base URL.
+
+## Run locally
+
+Start each app in a separate terminal from the repository root:
+
+```powershell
+npm run dev --prefix frontend
+```
+
+```powershell
+npm run dev --prefix backend
+```
+
+Open [the marketplace homepage](http://localhost:5173) and [the API health endpoint](http://localhost:5000/api/health). When MongoDB is connected, the health response is `{"status":"ok","service":"bodima-api","database":"connected"}`. The frontend can start independently and displays a retry option if the API is unavailable.
+
+## Build
+
+```powershell
+npm run lint --prefix frontend
+& frontend/node_modules/.bin/eslint.cmd --config frontend/eslint.config.js backend/src
+npm run build --prefix frontend
+npm run build --prefix backend
+```
+
+The frontend and backend each produce a `dist/` directory. Run the compiled backend with `npm start --prefix backend`.
+
+## Project layout
+
+- `frontend/` contains React, Vite, TypeScript, and Tailwind CSS.
+- `backend/` contains Express, TypeScript, and Mongoose.
+- `docs/` contains [Phase 1 architecture](docs/phase-1.md), [Phase 2 photo sources](docs/phase-2.md), and the [Phase 3 database and API reference](docs/phase-3.md).
