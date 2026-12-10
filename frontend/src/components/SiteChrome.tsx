@@ -62,7 +62,7 @@ export function SiteHeader() {
               </>
             ) : !checking && <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}
             <Link className="button button-outline" to={user?.role === 'property_owner' ? '/owner' : '/#owners'} onClick={() => setOpen(false)}>
-              {user?.role === 'property_owner' ? 'Owner area' : 'List Your Property'} <ArrowUpRight size={16} aria-hidden="true" />
+              {user?.role === 'property_owner' ? 'Owner dashboard' : 'List Your Property'} <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </nav>

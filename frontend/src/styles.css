@@ -57,6 +57,12 @@
   .auth-input { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base text-ink; }
   .auth-input.pr-14 { @apply pr-14; }
   .password-toggle { @apply absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-brand-accent; }
+  .owner-panel-light { @apply min-w-0 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5; }
+  .owner-form-grid { @apply mt-4 grid gap-4 sm:grid-cols-2; }
+  .owner-listing { @apply flex min-w-0 flex-col items-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:flex-row; }
+  .owner-listing > img { @apply aspect-video w-full rounded-xl bg-brand-background object-cover sm:aspect-square sm:h-28 sm:w-28; }
+  .owner-preview { @apply aspect-[4/3] w-full rounded-xl bg-brand-background object-cover; }
+  .owner-remove-photo { @apply absolute top-2 right-2 grid size-10 place-items-center rounded-full border border-line bg-white text-brand-dark shadow-sm hover:bg-brand-background; }
 }
 
 @media (prefers-reduced-motion: reduce) {

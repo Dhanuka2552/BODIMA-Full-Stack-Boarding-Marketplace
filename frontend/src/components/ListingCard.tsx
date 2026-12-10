@@ -1,5 +1,6 @@
 import { BedDouble, Heart, MapPin } from 'lucide-react'
 import type { Listing } from '../data/listings'
+import { apiBaseUrl } from '../data/api'
 
 const formatRent = new Intl.NumberFormat('en-LK')
 
@@ -14,7 +15,7 @@ export function ListingCard({ listing, favorite, onToggle }: {
     <article className="listing-card">
       <div className="relative">
         {image ? (
-          <img className="aspect-[16/10] w-full object-cover" width="640" height="400" src={image.src} alt={image.alt} loading="lazy" decoding="async" />
+          <img className="aspect-[16/10] w-full object-cover" width="640" height="400" src={image.src.startsWith('/api/') ? `${apiBaseUrl}${image.src}` : image.src} alt={image.alt} loading="lazy" decoding="async" />
         ) : (
           <div className="grid aspect-[16/10] place-items-center bg-brand-background text-sm text-muted">Room photo unavailable</div>
         )}

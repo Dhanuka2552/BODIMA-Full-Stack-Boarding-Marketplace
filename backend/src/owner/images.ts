@@ -1,0 +1,109 @@
+import { randomUUID } from 'node:crypto'
+import { mkdir, open, unlink } from 'node:fs/promises'
+import path from 'node:path'
+import type { RequestHandler, Response } from 'express'
+import multer from 'multer'
+import sharp from 'sharp'
+import { HttpError } from '../http-error.js'
+
+export const maxImages = 6
+const maxImageBytes = 4 * 1024 * 1024
+const maxImagePixels = 16_000_000
+const mimeFormats = new Map([['image/jpeg', 'jpeg'], ['image/png', 'png'], ['image/webp', 'webp']])
+const generatedName = /^[0-9a-f-]{36}\.webp$/
+let activeUploads = 0
+
+function uploadDirectory() {
+  return path.resolve(process.env.PROPERTY_UPLOAD_DIR || 'uploads/properties')
+}
+
+const multipartImages = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: maxImageBytes, files: maxImages, fields: 2, fieldSize: 48 * 1024, parts: maxImages + 3 },
+  fileFilter: (_request, file, callback) => {
+    if (!mimeFormats.has(file.mimetype)) return callback(new HttpError(415, 'Upload JPEG, PNG, or WebP images.'))
+    callback(null, true)
+  },
+}).array('images', maxImages)
+
+export const imageUpload: RequestHandler = (request, response, next) => {
+  if (activeUploads >= 4) return next(new HttpError(503, 'Uploads are busy. Please try again shortly.'))
+  activeUploads += 1
+  let released = false
+  function release() {
+    if (released) return
+    released = true
+    activeUploads -= 1
+  }
+  response.once('finish', release)
+  response.once('close', release)
+  multipartImages(request, response, (error?: unknown) => {
+    if (error instanceof multer.MulterError || error instanceof HttpError) return next(error)
+    next(error ? new HttpError(400, 'Malformed image upload.') : undefined)
+  })
+}
+
+async function normalize(file: Express.Multer.File) {
+  try {
+    const image = sharp(file.buffer, { limitInputPixels: maxImagePixels, failOn: 'warning' })
+    const metadata = await image.metadata()
+    if (metadata.format !== mimeFormats.get(file.mimetype) || (metadata.pages ?? 1) !== 1) {
+      throw new Error('Unexpected image format')
+    }
+    return await image.rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+  } catch {
+    throw new HttpError(415, 'An image could not be read. Use a still JPEG, PNG, or WebP image up to 16 megapixels.')
+  }
+}
+
+export async function removeImages(names: readonly string[]) {
+  await Promise.all(names.filter(name => generatedName.test(name)).map(async name => {
+    try {
+      await unlink(path.join(uploadDirectory(), name))
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+        console.error('Unable to remove a property image from local storage.')
+      }
+    }
+  }))
+}
+
+export async function saveImages(files: Express.Multer.File[]) {
+  if (!files.length) return []
+  await mkdir(uploadDirectory(), { recursive: true, mode: 0o700 })
+
+  const names: string[] = []
+  try {
+    for (const file of files) {
+      const image = await normalize(file)
+      const name = `${randomUUID()}.webp`
+      const output = await open(path.join(uploadDirectory(), name), 'wx', 0o600)
+      names.push(name)
+      try {
+        await output.writeFile(image)
+      } finally {
+        await output.close()
+      }
+    }
+    return names
+  } catch (error) {
+    await removeImages(names)
+    throw error
+  }
+}
+
+export function sendImage(response: Response, filename: string) {
+  if (!generatedName.test(filename)) throw new HttpError(404, 'Image not found.')
+  response.type('webp')
+  response.set('X-Content-Type-Options', 'nosniff')
+  response.set('Cache-Control', 'private, no-store')
+  return new Promise<void>((resolve, reject) => {
+    response.sendFile(filename, { root: uploadDirectory(), cacheControl: false }, error => {
+      if (!error) return resolve()
+      if (error instanceof Error && 'status' in error && error.status === 404) {
+        return reject(new HttpError(404, 'Image not found.'))
+      }
+      reject(error)
+    })
+  })
+}

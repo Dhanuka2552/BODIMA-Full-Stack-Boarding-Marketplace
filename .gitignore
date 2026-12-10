@@ -26,3 +26,4 @@ service-account*.json
 *.tsbuildinfo
 coverage/
 .DS_Store
+/backend/uploads/
