@@ -1,7 +1,7 @@
 import { ArrowRight, Eye, EyeOff, House } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import type { Role } from './api'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import type { Registration } from './api'
 import { useAuth } from './context'
 
 function PasswordField({ id, label, registration }: { id: string; label: string; registration: boolean }) {
@@ -24,13 +24,15 @@ function PasswordField({ id, label, registration }: { id: string; label: string;
 
 export function AuthPage({ registration = false }: { registration?: boolean }) {
   const auth = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
-  const destination = location.state?.from === '/owner' ? '/owner' : '/account'
+  const from: unknown = location.state?.from
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  if (auth.user) return <Navigate to={destination} replace />
+  if (auth.user) {
+    if (auth.user.role === 'admin') return <Navigate to={typeof from === 'string' && from.startsWith('/admin/') ? from : '/admin'} replace />
+    return <Navigate to={from === '/owner' && auth.user.role === 'property_owner' ? '/owner' : '/account'} replace />
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -49,11 +51,10 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
     setPending(true)
     try {
       if (registration) {
-        await auth.register({ ...credentials, fullName: value('fullName'), phone: value('phone'), confirmPassword, role: value('role') as Role })
+        await auth.register({ ...credentials, fullName: value('fullName'), phone: value('phone'), confirmPassword, role: value('role') as Registration['role'] })
       } else {
         await auth.login(credentials)
       }
-      navigate(destination, { replace: true })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Please try again.')
     } finally {

@@ -4,17 +4,18 @@ import express, { type CookieOptions, type Request, type RequestHandler, type Re
 import { rateLimit } from 'express-rate-limit'
 import jwt, { type JwtPayload } from 'jsonwebtoken'
 import mongoose from 'mongoose'
+import { adminRouter } from '../admin/router.js'
 import { HttpError } from '../http-error.js'
 import { ownerProperties } from '../owner/router.js'
 import { AuthSession, User, type Role } from './user.js'
+import { hashPassword } from './password.js'
 import { loginInput, registrationInput } from './validation.js'
 
 const cookieName = 'bodima_session'
 const lifetimeSeconds = 8 * 60 * 60
-const bcryptCost = 12
 const issuer = 'bodima-api'
 const audience = 'bodima-web'
-const dummyHash = bcrypt.hash(randomUUID(), bcryptCost)
+const dummyHash = hashPassword(randomUUID())
 
 export function authSecret() {
   const secret = process.env.JWT_SECRET
@@ -97,6 +98,7 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
     next()
   })
   router.use('/owner/properties', requireUser('property_owner'), ownerProperties)
+  router.use('/admin', requireUser('admin'), adminRouter)
   router.post(['/register', '/login', '/logout'], (request, _response, next) => {
     if (!request.is('application/json')) return next(new HttpError(415, 'Send an application/json body.'))
     next()
@@ -105,7 +107,7 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
   router.post('/register', mutationLimit(8), async (request, response) => {
     const { fullName, email, phone, password, role } = registrationInput(request.body)
     if (await User.exists({ email })) throw new HttpError(409, 'An account already exists for this email.')
-    const passwordHash = await bcrypt.hash(password, bcryptCost)
+    const passwordHash = await hashPassword(password)
     let user
     try {
       user = await User.create({ fullName, email, phone, passwordHash, role })

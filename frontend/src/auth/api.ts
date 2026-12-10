@@ -1,6 +1,7 @@
 import { apiBaseUrl } from '../data/api'
 
-export type Role = 'tenant' | 'property_owner'
+export type Role = 'tenant' | 'property_owner' | 'admin'
+export const roleLabels: Record<Role, string> = { tenant: 'Tenant', property_owner: 'Property owner', admin: 'Administrator' }
 
 export interface User {
   id: string
@@ -19,7 +20,7 @@ export interface Registration extends Credentials {
   fullName: string
   phone: string
   confirmPassword: string
-  role: Role
+  role: Exclude<Role, 'admin'>
 }
 
 export class AuthError extends Error {

@@ -52,7 +52,7 @@ export function MarketplaceSections() {
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-100"><MapPin size={16} aria-hidden="true" />For property owners</span>
             <h2 className="section-title mt-3" id="owner-heading">Have a room to list?</h2>
             <p className="mt-3 max-w-lg text-sm leading-6 text-teal-50">Property owners can submit boarding listings, upload room photos, and manage availability.</p>
-            {user?.role === 'tenant' ? (
+            {user && user.role !== 'property_owner' ? (
               <a href="#boardings" className="button mt-6 bg-white text-brand-dark hover:bg-teal-50">Find boarding <ArrowDownRight size={16} aria-hidden="true" /></a>
             ) : (
               <Link to="/owner" className="button mt-6 bg-white text-brand-dark hover:bg-teal-50">Go to owner dashboard <ArrowDownRight size={16} aria-hidden="true" /></Link>

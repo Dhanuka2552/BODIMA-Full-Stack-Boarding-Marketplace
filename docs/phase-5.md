@@ -1,5 +1,7 @@
 # Phase 5 property management
 
+See [Phase 6](phase-6.md) for the current approval workflow and availability-only edits.
+
 The dashboard at `/owner` uses the existing property-owner account role and MongoDB database. The `bodima.properties` collection now accepts an owner ID, address, structured contact details, and disk filenames for owner images. Existing demo records and user accounts need no migration.
 
 Owners can create, edit, and delete their own listings. Every submission and edit sets the listing to pending approval. The public property API returns only published, available listings. The dashboard counts all owned listings, splits them into available and occupied, and reports pending approval as a separate count that can overlap availability. Exact addresses and contact details are returned by the authenticated owner API.

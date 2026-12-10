@@ -1,7 +1,7 @@
 import { Building2, CalendarClock, CircleCheck, House, MapPin, Plus, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { apiBaseUrl } from '../data/api'
-import { ownerRequest, type DashboardData, type OwnedProperty } from './api'
+import { ownerRequest, statusLabels, type DashboardData, type OwnedProperty } from './api'
 import { PropertyForm } from './PropertyForm'
 
 const statCards = [
@@ -12,7 +12,13 @@ const statCards = [
 ] as const
 
 const rentFormat = new Intl.NumberFormat('en-LK')
-const statusLabels = { draft: 'Draft', pending: 'Pending approval', published: 'Published', archived: 'Archived' }
+const statusStyles: Record<OwnedProperty['status'], string> = {
+  pending: 'bg-amber-50 text-amber-900',
+  published: 'bg-brand-background text-brand-dark',
+  rejected: 'bg-red-50 text-red-900',
+  draft: 'bg-slate-100 text-slate-800',
+  archived: 'bg-slate-100 text-slate-800',
+}
 
 type DashboardState = { status: 'loading' | 'error' } | { status: 'ready'; data: DashboardData }
 
@@ -119,8 +125,9 @@ export function OwnerDashboard() {
                             <p className="mt-2 text-sm font-semibold text-brand-dark">LKR {rentFormat.format(property.monthlyRent)} / month</p>
                             <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
                               <span className="rounded bg-brand-background px-2 py-1 text-brand-dark">{property.isAvailable ? 'Available' : 'Occupied'}</span>
-                              <span className={`rounded px-2 py-1 ${property.status === 'pending' ? 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-800'}`}>{statusLabels[property.status]}</span>
+                              <span className={`rounded px-2 py-1 ${statusStyles[property.status]}`}>{statusLabels[property.status]}</span>
                             </div>
+                            {property.rejectionReason && <p className="mt-3 text-sm break-words text-red-800">Rejection reason: {property.rejectionReason}</p>}
                             {confirmId === property.id ? (
                               <div className="mt-3">
                                 <p className="text-sm text-muted">Delete this property and its photos?</p>
