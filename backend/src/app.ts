@@ -1,8 +1,10 @@
 import express, { type ErrorRequestHandler } from 'express'
 import mongoose, { type QueryFilter, type InferSchemaType } from 'mongoose'
+import multer from 'multer'
 import { genderPreferences, Property, roomTypes } from './property.js'
 import { createAuthRouter } from './auth/router.js'
 import { HttpError } from './http-error.js'
+import { sendImage } from './owner/images.js'
 
 const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
 const filterNames = new Set(['location', 'budget', 'roomType', 'genderPreference'])
@@ -66,7 +68,7 @@ app.use((request, response, next) => {
     response.set('Access-Control-Allow-Origin', origin)
     response.set('Access-Control-Allow-Credentials', 'true')
     if (request.method === 'OPTIONS') {
-      response.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+      response.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
       response.set('Access-Control-Allow-Headers', 'Content-Type, X-Bodima-CSRF')
       return response.status(204).end()
     }
@@ -103,12 +105,29 @@ app.get('/api/properties/:id', async (request, response) => {
   response.json(property)
 })
 
+app.get('/api/properties/:id/images/:filename', async (request, response) => {
+  const { id, filename } = request.params
+  if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
+  const property = await Property.exists({ _id: id, status: 'published', isAvailable: true, 'images.filename': filename })
+  if (!property) throw new HttpError(404, 'Image not found.')
+  await sendImage(response, filename)
+})
+
 app.use((_request, _response, next) => next(new HttpError(404, 'Route not found.')))
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) return next(error)
   if (error instanceof HttpError) {
     response.status(error.status).json({ error: error.message })
+    return
+  }
+  if (error instanceof multer.MulterError) {
+    const tooLarge = error.code === 'LIMIT_FILE_SIZE' || error.code === 'LIMIT_FIELD_VALUE'
+    response.status(tooLarge ? 413 : 400).json({ error: tooLarge ? 'The upload exceeds the size limit.' : 'Invalid upload. You can attach up to six property images.' })
+    return
+  }
+  if (error instanceof mongoose.Error.VersionError || error instanceof mongoose.Error.DocumentNotFoundError) {
+    response.status(409).json({ error: 'The property changed. Refresh the dashboard and try again.' })
     return
   }
   if (error instanceof SyntaxError && 'status' in error && error.status === 400) {

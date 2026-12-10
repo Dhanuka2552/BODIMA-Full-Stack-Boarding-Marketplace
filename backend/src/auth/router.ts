@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit'
 import jwt, { type JwtPayload } from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import { HttpError } from '../http-error.js'
+import { ownerProperties } from '../owner/router.js'
 import { AuthSession, User, type Role } from './user.js'
 import { loginInput, registrationInput } from './validation.js'
 
@@ -87,16 +88,19 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
   const router = express.Router()
   router.use((request, response, next) => {
     response.set('Cache-Control', 'no-store')
-    if (request.method === 'POST') {
+    if (['POST', 'PATCH', 'DELETE'].includes(request.method)) {
       const origin = request.get('Origin')
       if (!origin || !allowedOrigins.has(origin) || request.get('X-Bodima-CSRF') !== '1') {
         return next(new HttpError(403, 'The request could not be verified.'))
       }
-      if (!request.is('application/json')) return next(new HttpError(415, 'Send an application/json body.'))
     }
     next()
   })
-  router.use(express.json({ limit: '8kb' }))
+  router.use('/owner/properties', requireUser('property_owner'), ownerProperties)
+  router.post(['/register', '/login', '/logout'], (request, _response, next) => {
+    if (!request.is('application/json')) return next(new HttpError(415, 'Send an application/json body.'))
+    next()
+  }, express.json({ limit: '8kb' }))
 
   router.post('/register', mutationLimit(8), async (request, response) => {
     const { fullName, email, phone, password, role } = registrationInput(request.body)

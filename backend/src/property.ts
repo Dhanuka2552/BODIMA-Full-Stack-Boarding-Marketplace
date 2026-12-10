@@ -6,12 +6,21 @@ export const genderPreferences = ['Women only', 'Men only', 'Any gender'] as con
 const imageSchema = new Schema({
   src: { type: String, required: true, trim: true },
   alt: { type: String, required: true, trim: true },
+  filename: { type: String },
+}, { _id: false })
+
+const contactSchema = new Schema({
+  name: { type: String, required: true, trim: true, maxlength: 100 },
+  phone: { type: String, required: true, maxlength: 16 },
+  email: { type: String, trim: true, lowercase: true, maxlength: 254 },
 }, { _id: false })
 
 const propertySchema = new Schema({
+  ownerId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   title: { type: String, required: true, trim: true, maxlength: 160 },
   description: { type: String, required: true, trim: true, maxlength: 4000 },
   location: { type: String, required: true, trim: true, maxlength: 100 },
+  address: { type: String, trim: true, maxlength: 250 },
   monthlyRent: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
   securityDeposit: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
   roomType: { type: String, required: true, enum: roomTypes },
@@ -19,10 +28,11 @@ const propertySchema = new Schema({
   amenities: [{ type: String, trim: true }],
   images: { type: [imageSchema], validate: (images: unknown[]) => images.length > 0 },
   nearbyUniversities: [{ type: String, trim: true }],
+  contact: { type: contactSchema },
   isAvailable: { type: Boolean, required: true },
-  status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft', required: true },
+  status: { type: String, enum: ['draft', 'pending', 'published', 'archived'], default: 'draft', required: true },
   isDemo: { type: Boolean, required: true, default: false },
   demoSeedKey: { type: String, unique: true, sparse: true, select: false },
-}, { timestamps: true, collection: 'properties' })
+}, { timestamps: true, collection: 'properties', optimisticConcurrency: true })
 
 export const Property = model('Property', propertySchema)

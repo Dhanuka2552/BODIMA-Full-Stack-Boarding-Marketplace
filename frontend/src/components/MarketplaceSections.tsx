@@ -1,4 +1,6 @@
 import { ArrowDownRight, Building2, ClipboardList, Clock3, House, MapPin, Search, ShieldCheck, Wallet } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/context'
 
 const steps = [
   { icon: Search, title: 'Set your preferences', copy: 'Choose an area, budget and the kind of room you’re looking for.' },
@@ -13,6 +15,7 @@ const benefits = [
 ]
 
 export function MarketplaceSections() {
+  const { user } = useAuth()
   return (
     <>
       <section className="container-shell section-space" id="how-it-works" aria-labelledby="steps-heading">
@@ -48,8 +51,12 @@ export function MarketplaceSections() {
           <div>
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-100"><MapPin size={16} aria-hidden="true" />For property owners</span>
             <h2 className="section-title mt-3" id="owner-heading">Have a room to list?</h2>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-teal-50">Property submissions are planned. Explore the demo listings to see how rooms, rents and amenities are presented.</p>
-            <a href="#boardings" className="button mt-6 bg-white text-brand-dark hover:bg-teal-50">Explore demo listings <ArrowDownRight size={16} aria-hidden="true" /></a>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-teal-50">Property owners can submit boarding listings, upload room photos, and manage availability.</p>
+            {user?.role === 'tenant' ? (
+              <a href="#boardings" className="button mt-6 bg-white text-brand-dark hover:bg-teal-50">Find boarding <ArrowDownRight size={16} aria-hidden="true" /></a>
+            ) : (
+              <Link to="/owner" className="button mt-6 bg-white text-brand-dark hover:bg-teal-50">Go to owner dashboard <ArrowDownRight size={16} aria-hidden="true" /></Link>
+            )}
           </div>
           <Building2 className="hidden shrink-0 text-teal-200/70 sm:block" size={110} strokeWidth={1} aria-hidden="true" />
         </div>
