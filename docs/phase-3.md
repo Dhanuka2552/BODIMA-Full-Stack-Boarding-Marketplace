@@ -1,5 +1,7 @@
 # Phase 3 database and API
 
+See [Phase 7](phase-7.md) for advanced filters and the optional paginated response. Existing array responses and the `budget` filter are still supported.
+
 The backend connects to the `bodima` database before starting the HTTP server. Mongoose explicitly selects `bodima` for both the API and the seed. Set the server URI in `backend/.env` and keep it out of Git. The frontend only needs the public API base URL.
 
 ## Collection

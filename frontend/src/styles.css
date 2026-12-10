@@ -39,10 +39,14 @@
   .hero h1 span { @apply text-brand-accent; }
   .hero-photo { @apply overflow-hidden rounded-[1.5rem] bg-brand-dark md:rounded-[2rem]; }
   .hero-photo img { @apply aspect-[16/10] w-full object-cover object-center md:aspect-[5/4]; }
-  .search-panel { @apply z-10 grid gap-2 rounded-2xl border border-line bg-white p-3 shadow-[0_12px_40px_rgba(19,78,74,0.11)] sm:grid-cols-2 md:col-span-2 md:mx-3 md:-mt-9 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-center lg:gap-0; }
-  .search-field { @apply grid min-w-0 gap-1 rounded-lg px-3 py-2 hover:bg-brand-background lg:rounded-none lg:border-r lg:border-line; }
-  .search-field select { @apply min-h-9 w-full rounded bg-transparent pr-1 text-sm text-muted; }
-  .search-submit { @apply sm:col-span-2 lg:col-span-1 lg:ml-3 lg:px-6; }
+  .search-panel { @apply z-10 min-w-0 rounded-2xl border border-line bg-white p-3 shadow-[0_12px_40px_rgba(19,78,74,0.11)] md:col-span-2 md:mx-3 md:-mt-9; }
+  .search-main { @apply grid items-center gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]; }
+  .search-field { @apply grid min-w-0 gap-1 rounded-xl bg-brand-background/75 px-3 py-2 lg:px-4; }
+  .search-label { @apply flex items-center gap-2 text-sm font-semibold text-brand-dark; }
+  .search-label svg { @apply shrink-0 text-brand-accent; }
+  .search-field input { @apply min-h-9 w-full rounded bg-transparent pr-1 text-sm text-ink placeholder:text-muted; }
+  .search-advanced { @apply mt-3 border-t border-line px-2 pt-4 pb-2 sm:px-3; }
+  .search-message { @apply mt-4 rounded-2xl border border-line bg-brand-background p-8 text-center; }
   .location-section { @apply pt-10 pb-10 md:pt-12; }
   .location-button { @apply flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2 text-left text-xs font-semibold transition-colors hover:border-brand-primary hover:bg-brand-background sm:px-3 sm:text-sm; }
   .listing-card { @apply overflow-hidden rounded-2xl border border-line bg-white shadow-[0_5px_20px_rgba(19,78,74,0.05)] transition-shadow hover:shadow-[0_9px_26px_rgba(19,78,74,0.12)]; }

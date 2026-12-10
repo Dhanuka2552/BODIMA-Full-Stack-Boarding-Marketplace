@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose'
 
 export const roomTypes = ['Private room', 'Shared room', 'Studio'] as const
 export const genderPreferences = ['Women only', 'Men only', 'Any gender'] as const
+export const publicVisibility = { status: 'published', isAvailable: true } as const
 
 const imageSchema = new Schema({
   src: { type: String, required: true, trim: true },
@@ -37,5 +38,12 @@ const propertySchema = new Schema({
   isDemo: { type: Boolean, required: true, default: false },
   demoSeedKey: { type: String, unique: true, sparse: true, select: false },
 }, { timestamps: true, collection: 'properties', optimisticConcurrency: true })
+
+propertySchema.index({ title: 'text', location: 'text', nearbyUniversities: 'text' }, {
+  name: 'public_property_text', default_language: 'none', partialFilterExpression: publicVisibility,
+})
+propertySchema.index({ monthlyRent: 1, _id: 1 }, { name: 'public_property_rent', partialFilterExpression: publicVisibility })
+propertySchema.index({ createdAt: -1, _id: -1 }, { name: 'public_property_newest', partialFilterExpression: publicVisibility })
+propertySchema.index({ amenities: 1 }, { name: 'public_property_amenities', partialFilterExpression: publicVisibility })
 
 export const Property = model('Property', propertySchema)
