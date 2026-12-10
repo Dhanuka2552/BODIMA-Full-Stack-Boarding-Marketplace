@@ -1,6 +1,7 @@
 import express, { type Request } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import mongoose from 'mongoose'
+import { isDeepStrictEqual } from 'node:util'
 import { HttpError } from '../http-error.js'
 import { Property } from '../property.js'
 import { imageUpload, maxImages, removeImages, saveImages, sendImage } from './images.js'
@@ -33,10 +34,10 @@ async function ownedProperty(value: unknown, owner: string) {
 
 function ownerView(property: InstanceType<typeof Property>) {
   const { _id, title, description, address, location, monthlyRent, securityDeposit, roomType,
-    genderPreference, amenities, nearbyUniversities, contact, isAvailable, status, images } = property
+    genderPreference, amenities, nearbyUniversities, contact, isAvailable, status, rejectionReason, images } = property
   return {
     id: String(_id), title, description, address, location, monthlyRent, securityDeposit,
-    roomType, genderPreference, amenities, nearbyUniversities, contact, isAvailable, status,
+    roomType, genderPreference, amenities, nearbyUniversities, contact, isAvailable, status, rejectionReason,
     images: images.map(image => ({
       name: image.filename,
       alt: image.alt,
@@ -112,9 +113,18 @@ ownerProperties.patch('/:id', mutationLimit, async (request, response, next) => 
   const previous = property.images.flatMap(image => image.filename ? [image.filename] : [])
   const retained = retainedNames(request.body?.retain, previous)
   imageCount(retained.length + uploads.length)
+  const stored: Record<string, unknown> = property.toObject()
+  const materialChange = uploads.length > 0 || !isDeepStrictEqual(previous, retained) ||
+    Object.entries(input).some(([field, value]) => field !== 'isAvailable' && !isDeepStrictEqual(stored[field], value))
   const added = await saveImages(uploads)
   try {
-    property.set({ ...input, status: 'pending', images: [...retained, ...added].map(name => imageEntry(property.id, name, input.title)) })
+    property.set(input)
+    if (materialChange) {
+      property.set({
+        status: 'pending', rejectionReason: undefined, reviewedAt: undefined, reviewedBy: undefined,
+        images: [...retained, ...added].map(name => imageEntry(property.id, name, input.title)),
+      })
+    }
     await property.save()
   } catch (error) {
     await removeImages(added)

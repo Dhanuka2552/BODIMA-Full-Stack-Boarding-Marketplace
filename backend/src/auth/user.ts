@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose'
 
-export const roles = ['tenant', 'property_owner'] as const
+export const publicRoles = ['tenant', 'property_owner'] as const
+export const roles = [...publicRoles, 'admin'] as const
 export type Role = typeof roles[number]
 
 const userSchema = new Schema({

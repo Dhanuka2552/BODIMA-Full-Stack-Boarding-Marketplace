@@ -18,8 +18,13 @@ export interface PropertyDetails {
 
 export interface OwnedProperty extends PropertyDetails {
   id: string
-  status: 'draft' | 'pending' | 'published' | 'archived'
+  status: 'draft' | 'pending' | 'published' | 'rejected' | 'archived'
+  rejectionReason?: string
   images: { name: string; alt: string; src: string }[]
+}
+
+export const statusLabels: Record<OwnedProperty['status'], string> = {
+  pending: 'Pending approval', published: 'Approved', rejected: 'Rejected', draft: 'Draft', archived: 'Archived',
 }
 
 export interface DashboardData {

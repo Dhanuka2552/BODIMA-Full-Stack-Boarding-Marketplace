@@ -43,7 +43,9 @@ npm run dev --prefix backend
 
 Open [the marketplace homepage](http://localhost:5173) and [the API health endpoint](http://localhost:5000/api/health). When MongoDB is connected, the health response is `{"status":"ok","service":"bodima-api","database":"connected"}`. The frontend can start independently and displays a retry option if the API is unavailable.
 
-To try property management, register with the **Property owner** account type, open [the owner dashboard](http://localhost:5173/owner), and add a listing with at least one JPEG, PNG, or WebP photo. New and edited listings remain pending approval. The default local photo directory is `backend/uploads/properties/`. Set `PROPERTY_UPLOAD_DIR` in the backend environment to use a different writable directory.
+To try property management, register with the **Property owner** account type, open [the owner dashboard](http://localhost:5173/owner), and add a listing with at least one JPEG, PNG, or WebP photo. New listings and material edits go to the approval queue. The default local photo directory is `backend/uploads/properties/`. Set `PROPERTY_UPLOAD_DIR` in the backend environment to use a different writable directory.
+
+To review submitted properties and view registered users, create an administrator with the [local provisioning steps](docs/phase-6.md#create-a-local-administrator), then sign in and open [the admin dashboard](http://localhost:5173/admin).
 
 ## Build
 
@@ -63,3 +65,4 @@ The frontend and backend each produce a `dist/` directory. Run the compiled back
 - `docs/` contains [Phase 1 architecture](docs/phase-1.md), [Phase 2 photo sources](docs/phase-2.md), and the [Phase 3 database and API reference](docs/phase-3.md).
 - See the [Phase 4 authentication reference](docs/phase-4.md) for signup, roles, sessions, and API usage.
 - See the [Phase 5 property management reference](docs/phase-5.md) for API requests, image storage, and manual checks.
+- See the [Phase 6 administration reference](docs/phase-6.md) for permissions, property review, and manual testing.

@@ -30,7 +30,10 @@ const propertySchema = new Schema({
   nearbyUniversities: [{ type: String, trim: true }],
   contact: { type: contactSchema },
   isAvailable: { type: Boolean, required: true },
-  status: { type: String, enum: ['draft', 'pending', 'published', 'archived'], default: 'draft', required: true },
+  status: { type: String, enum: ['draft', 'pending', 'published', 'rejected', 'archived'], default: 'draft', required: true },
+  rejectionReason: { type: String, trim: true, maxlength: 500 },
+  reviewedAt: { type: Date },
+  reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   isDemo: { type: Boolean, required: true, default: false },
   demoSeedKey: { type: String, unique: true, sparse: true, select: false },
 }, { timestamps: true, collection: 'properties', optimisticConcurrency: true })

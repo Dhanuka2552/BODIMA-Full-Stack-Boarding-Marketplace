@@ -61,8 +61,8 @@ export function SiteHeader() {
                 <button className="min-h-11 hover:underline disabled:opacity-60" type="button" onClick={() => void signOut()} disabled={leaving}>{leaving ? 'Logging out…' : 'Log out'}</button>
               </>
             ) : !checking && <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}
-            <Link className="button button-outline" to={user?.role === 'property_owner' ? '/owner' : '/#owners'} onClick={() => setOpen(false)}>
-              {user?.role === 'property_owner' ? 'Owner dashboard' : 'List Your Property'} <ArrowUpRight size={16} aria-hidden="true" />
+            <Link className="button button-outline" to={user?.role === 'admin' ? '/admin' : user?.role === 'property_owner' ? '/owner' : '/#owners'} onClick={() => setOpen(false)}>
+              {user?.role === 'admin' ? 'Admin dashboard' : user?.role === 'property_owner' ? 'Owner dashboard' : 'List Your Property'} <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </nav>
