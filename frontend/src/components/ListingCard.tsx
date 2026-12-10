@@ -31,6 +31,7 @@ export function ListingCard({ listing, favorite, onToggle }: {
           <span className="inline-flex items-center gap-1.5"><BedDouble size={15} aria-hidden="true" />{listing.roomType}</span>
         </div>
         <p className="mt-2 text-sm text-muted">{listing.genderPreference}</p>
+        {!!listing.nearbyUniversities?.length && <p className="mt-2 text-sm break-words text-muted">Near {listing.nearbyUniversities.join(', ')}</p>}
         <ul className="mt-4 flex flex-wrap gap-2" aria-label="Amenities">
           {listing.amenities.map(amenity => <li className="rounded-md bg-brand-background px-2 py-1 text-xs text-brand-dark" key={amenity}>{amenity}</li>)}
         </ul>

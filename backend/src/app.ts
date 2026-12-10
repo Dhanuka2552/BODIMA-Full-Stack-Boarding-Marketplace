@@ -1,63 +1,13 @@
 import express, { type ErrorRequestHandler } from 'express'
-import mongoose, { type QueryFilter, type InferSchemaType } from 'mongoose'
+import mongoose from 'mongoose'
 import multer from 'multer'
-import { genderPreferences, Property, roomTypes } from './property.js'
+import { Property, publicVisibility } from './property.js'
+import { parsePropertySearch, publicFields } from './public-search.js'
 import { createAuthRouter } from './auth/router.js'
 import { HttpError } from './http-error.js'
 import { sendImage } from './owner/images.js'
 
 const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
-const filterNames = new Set(['location', 'budget', 'roomType', 'genderPreference'])
-
-function readFilter(value: unknown) {
-  if (typeof value !== 'string') throw new HttpError(400, 'Each filter must have a single value.')
-  const trimmed = value.trim()
-  if (!trimmed || trimmed.length > 100) {
-    throw new HttpError(400, 'Invalid filter value.')
-  }
-  return trimmed
-}
-
-function readChoice<T extends string>(value: unknown, options: readonly T[]) {
-  const text = readFilter(value)
-  const choice = options.find(option => option === text)
-  if (!choice) throw new HttpError(400, 'Invalid filter value.')
-  return choice
-}
-
-function publicFilter(query: express.Request['query']) {
-  for (const name of Object.keys(query)) {
-    if (!filterNames.has(name)) throw new HttpError(400, `Unsupported filter: ${name}`)
-  }
-
-  const filter: QueryFilter<InferSchemaType<typeof Property.schema>> = {
-    status: 'published',
-    isAvailable: true,
-  }
-
-  if (query.location !== undefined) {
-    const location = readFilter(query.location)
-    const escaped = location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    filter.location = new RegExp(`^${escaped}$`, 'i')
-  }
-  if (query.budget !== undefined) {
-    const budget = readFilter(query.budget)
-    if (!/^\d+$/.test(budget) || !Number.isSafeInteger(Number(budget)) || Number(budget) < 1) {
-      throw new HttpError(400, 'Budget must be a positive whole number in LKR.')
-    }
-    filter.monthlyRent = { $lte: Number(budget) }
-  }
-  if (query.roomType !== undefined) filter.roomType = readChoice(query.roomType, roomTypes)
-  if (query.genderPreference !== undefined) {
-    const preference = readChoice(query.genderPreference, genderPreferences)
-    filter.genderPreference = { $in: [preference, 'Any gender'] }
-  }
-
-  return filter
-}
-
-const publicFields = 'title description location monthlyRent securityDeposit roomType genderPreference amenities images nearbyUniversities isAvailable status isDemo createdAt updatedAt'
-
 export const app = express()
 app.disable('x-powered-by')
 app.use((request, response, next) => {
@@ -88,17 +38,33 @@ app.get('/api/health', (_request, response) => {
 })
 
 app.get('/api/properties', async (request, response) => {
-  const properties = await Property.find(publicFilter(request.query))
-    .select(publicFields)
-    .sort({ createdAt: 1, _id: 1 })
-    .lean()
-  response.json(properties)
+  const { filter, sort, paginated, page, limit } = parsePropertySearch(request.query)
+  const properties = Property.find(filter).select(publicFields).sort(sort).maxTimeMS(5000).lean()
+  if (!paginated) {
+    response.json(await properties)
+    return
+  }
+  const [items, total] = await Promise.all([
+    properties.skip((page - 1) * limit).limit(limit),
+    Property.countDocuments(filter).maxTimeMS(5000),
+  ])
+  response.json({ items, total, page, limit, totalPages: Math.ceil(total / limit) })
+})
+
+app.get('/api/properties/amenities', async (_request, response) => {
+  const amenities = await Property.distinct('amenities', publicVisibility).maxTimeMS(5000)
+  const unique = new Map<string, string>()
+  for (const amenity of amenities.sort((a, b) => a.localeCompare(b, 'en'))) {
+    const label = amenity.trim()
+    if (label && !unique.has(label.toLowerCase())) unique.set(label.toLowerCase(), label)
+  }
+  response.json([...unique.values()])
 })
 
 app.get('/api/properties/:id', async (request, response) => {
   const { id } = request.params
   if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
-  const property = await Property.findOne({ _id: id, status: 'published', isAvailable: true })
+  const property = await Property.findOne({ _id: id, ...publicVisibility })
     .select(publicFields)
     .lean()
   if (!property) throw new HttpError(404, 'Property not found.')
@@ -108,7 +74,7 @@ app.get('/api/properties/:id', async (request, response) => {
 app.get('/api/properties/:id/images/:filename', async (request, response) => {
   const { id, filename } = request.params
   if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
-  const property = await Property.exists({ _id: id, status: 'published', isAvailable: true, 'images.filename': filename })
+  const property = await Property.exists({ _id: id, ...publicVisibility, 'images.filename': filename })
   if (!property) throw new HttpError(404, 'Image not found.')
   await sendImage(response, filename)
 })

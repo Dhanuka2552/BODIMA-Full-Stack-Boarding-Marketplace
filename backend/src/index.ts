@@ -2,6 +2,7 @@ import { app } from './app.js'
 import { authSecret } from './auth/router.js'
 import { AuthSession, User } from './auth/user.js'
 import { connectDatabase, databaseName } from './database.js'
+import { Property } from './property.js'
 
 const host = process.env.HOST || 'localhost'
 const port = Number(process.env.PORT || 5000)
@@ -23,10 +24,10 @@ async function start() {
 
   try {
     await connectDatabase()
-    await Promise.all([User.init(), AuthSession.init()])
+    await Promise.all([User.init(), AuthSession.init(), Property.init()])
     console.log('MongoDB connected to %s.', databaseName)
   } catch {
-    console.error('MongoDB connection failed. Check MONGODB_URI and database access.')
+    console.error('MongoDB startup failed. Check the URI, access, and index configuration.')
     process.exit(1)
   }
 
