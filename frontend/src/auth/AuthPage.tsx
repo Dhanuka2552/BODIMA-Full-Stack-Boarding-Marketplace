@@ -30,6 +30,9 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
   const [error, setError] = useState('')
 
   if (auth.user) {
+    if (typeof from === 'string' && (from === '/notifications' || /^\/messages(?:\/[a-f\d]{24})?$/i.test(from))) {
+      return <Navigate to={from} replace />
+    }
     if (auth.user.role === 'admin') return <Navigate to={typeof from === 'string' && from.startsWith('/admin/') ? from : '/admin'} replace />
     if (auth.user.role === 'tenant') {
       const returnTo = typeof from === 'string' && /^\/properties\/[a-f\d]{24}$/i.test(from) ? from : null

@@ -13,7 +13,7 @@ async function until(check, label) {
   throw new Error('Browser check timed out: ' + label)
 }
 
-export async function runBrowser({ apiPort, password, propertyId, moveIn }) {
+export async function runBrowser({ apiPort, password, propertyId, moveIn, verifyCommunication }) {
   const origin = 'http://127.0.0.1:5173'
   const frontend = resolve('../frontend')
   const root = resolve('dist')
@@ -176,6 +176,7 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn }) {
     await see('Browser response.')
     assert.ok(await run(ids => ids.every(id => !document.querySelector(id + ' [role=alert]')), sections))
     console.log('PASS Chrome desktop, 390px and 320px: guest redirect, registration, booking cancellation and acceptance, inquiry response, persisted history, and retry after request failures')
+    if (verifyCommunication) await verifyCommunication({ send, run, goto, see, click, fill, login, logout, viewport, until })
   } finally {
     socket?.close()
     for (const child of [chrome, vite]) {

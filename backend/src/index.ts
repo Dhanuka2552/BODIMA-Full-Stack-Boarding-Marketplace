@@ -4,6 +4,8 @@ import { AuthSession, User } from './auth/user.js'
 import { connectDatabase, databaseName } from './database.js'
 import { Property } from './property.js'
 import { Booking, Inquiry } from './requests/models.js'
+import { startNotificationDelivery } from './communication/delivery.js'
+import { Message, Notification } from './communication/models.js'
 
 const host = process.env.HOST || 'localhost'
 const port = Number(process.env.PORT || 5000)
@@ -25,7 +27,7 @@ async function start() {
 
   try {
     await connectDatabase()
-    await Promise.all([User.init(), AuthSession.init(), Property.init(), Booking.init(), Inquiry.init()])
+    await Promise.all([User.init(), AuthSession.init(), Property.init(), Booking.init(), Inquiry.init(), Message.init(), Notification.init()])
     console.log('MongoDB connected to %s.', databaseName)
   } catch {
     console.error('MongoDB startup failed. Check the URI, access, and index configuration.')
@@ -37,6 +39,7 @@ async function start() {
       console.error('BODIMA API could not listen on %s:%d. %s', host, port, error.message)
       process.exit(1)
     }
+    startNotificationDelivery()
     console.log('BODIMA API listening on %s:%d', host, port)
   })
 }

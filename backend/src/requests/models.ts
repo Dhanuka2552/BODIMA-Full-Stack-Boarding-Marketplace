@@ -1,8 +1,10 @@
 import { Schema, model } from 'mongoose'
+import { eventSchema } from '../communication/events.js'
 
 export const bookingStatuses = ['pending', 'accepted', 'rejected', 'cancelled'] as const
 
 const participants = {
+  notificationEvents: { type: [eventSchema], default: undefined, select: false },
   propertyId: { type: Schema.Types.ObjectId, required: true },
   ownerId: { type: Schema.Types.ObjectId, required: true },
   tenantId: { type: Schema.Types.ObjectId, required: true },
@@ -25,6 +27,7 @@ bookingSchema.index({ tenantId: 1, propertyId: 1 }, { unique: true, partialFilte
 bookingSchema.index({ propertyId: 1, reservedDays: 1 }, { unique: true, partialFilterExpression: { status: 'accepted' }, name: 'unique_accepted_day' })
 bookingSchema.index({ tenantId: 1, createdAt: -1, _id: -1 })
 bookingSchema.index({ ownerId: 1, createdAt: -1, _id: -1 })
+bookingSchema.index({ 'notificationEvents._id': 1 }, { sparse: true })
 
 const inquirySchema = new Schema({
   ...participants,
@@ -34,6 +37,7 @@ const inquirySchema = new Schema({
 }, { timestamps: true, collection: 'inquiries' })
 inquirySchema.index({ tenantId: 1, createdAt: -1, _id: -1 })
 inquirySchema.index({ ownerId: 1, createdAt: -1, _id: -1 })
+inquirySchema.index({ 'notificationEvents._id': 1 }, { sparse: true })
 
 export const Booking = model('Booking', bookingSchema)
 export const Inquiry = model('Inquiry', inquirySchema)

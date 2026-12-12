@@ -9,6 +9,7 @@ import { User, AuthSession } from '../dist/auth/user.js'
 import { hashPassword } from '../dist/auth/password.js'
 import { Property } from '../dist/property.js'
 import { Booking, Inquiry } from '../dist/requests/models.js'
+import { Message, Notification } from '../dist/communication/models.js'
 import { bookingInput, today } from '../dist/requests/validation.js'
 import { demoProperties } from '../dist/seed-data.js'
 
@@ -32,7 +33,7 @@ let baseline
 
 async function snapshot() {
   const collections = {}
-  for (const name of ['users', 'properties', 'bookings', 'inquiries']) {
+  for (const name of ['users', 'properties', 'bookings', 'inquiries', 'notifications', 'messages']) {
     const digest = createHash('sha256')
     let count = 0
     for await (const document of existing.db('bodima').collection(name).find({}, { raw: true }).sort({ _id: 1 })) {
@@ -68,7 +69,7 @@ try {
   await existing.connect()
   baseline = await snapshot()
   await mongoose.connect('mongodb://127.0.0.1:27017', { dbName: database, serverSelectionTimeoutMS: 5000 })
-  await Promise.all([Property.init(), User.init(), AuthSession.init(), Booking.init(), Inquiry.init()])
+  await Promise.all([Property.init(), User.init(), AuthSession.init(), Booking.init(), Inquiry.init(), Message.init(), Notification.init()])
   listener = await new Promise((ready, fail) => {
     const server = app.listen(0, '127.0.0.1', () => ready(server))
     server.once('error', fail)
@@ -253,6 +254,9 @@ try {
     const tenantC=(await register('third@example.test')).cookie
     const pendingAvailability=(await book(tenantC)).data.id
     assert.equal((await updateListing({...updatedListing,isAvailable:false})).data.status,'published')
+    if(process.argv.includes('--phase-10')) {
+      assert.equal((await api('/auth/messages/'+inquiry,{cookie:tenantA})).data.canSend,true)
+    }
     await api(publicProperty,{status:404})
     await book(tenantC,404)
     await inquire(tenantA,'Occupied listing?',404)
@@ -260,10 +264,20 @@ try {
     assert.equal((await updateListing({...updatedListing,monthlyRent:26000})).data.status,'pending')
     await decide(pendingAvailability,'accept',409)
     await book(tenantC,404)
-    if(process.argv.includes('--browser')){
+    if(process.argv.includes('--browser') || process.argv.includes('--phase-10')){
       await updateListing({...updatedListing,monthlyRent:26000})
       await review('approve')
-      await (await import('./phase-9-browser.mjs')).runBrowser({ apiPort: listener.address().port, password, propertyId, moveIn: dateAfter(180) })
+      let verifyCommunication
+      if(process.argv.includes('--phase-10')){
+        verifyCommunication=await (await import('./phase-10.mjs')).verifyCommunication({
+          api, propertyId, tenantA, tenantB, tenantC, ownerA, ownerB, adminCookie, firstEmail, login,
+        })
+      }
+      if(process.argv.includes('--browser')){
+        await (await import('./phase-9-browser.mjs')).runBrowser({
+          apiPort: listener.address().port, password, propertyId, moveIn: dateAfter(180), verifyCommunication,
+        })
+      }
     }
     await api(ownerProperty,{cookie:ownerA,method:'DELETE',status:204})
     await api(publicProperty,{status:404})
@@ -272,6 +286,14 @@ try {
     await decide(pendingAvailability,'reject')
     await reply(lateInquiry,ownerA,'The listing has closed.')
     assert.ok((await api(tenant+'/inquiries',{cookie:tenantA})).data.items.some(item=>item.response==='The listing has closed.'))
+    if(process.argv.includes('--phase-10')) {
+      const thread = (await api('/auth/messages/'+lateInquiry,{cookie:tenantA})).data
+      assert.equal(thread.propertyExists,false)
+      assert.equal(thread.canSend,false)
+      assert.equal(thread.reply,'The listing has closed.')
+      await api('/auth/messages/'+lateInquiry+'/messages',{cookie:tenantA,method:'POST',status:409,body:{text:'A follow-up'}})
+      console.log('PASS phase 10: private conversations remain accessible for occupied properties, and deleted properties keep read-only follow-up history')
+    }
     assert.ok((await api(owner+'/bookings',{cookie:ownerA})).data.total >= 5)
     assert.equal((await api('/properties')).data.length,6)
     console.log('PASS phase 9 inquiries and availability: scoped messages and durable replies, one concurrent reply, occupied and unpublished listing checks, deleted listing history')
@@ -289,7 +311,7 @@ try {
     await rmdir(uploads)
     if(baseline){
       assert.deepEqual(await snapshot(),baseline)
-      console.log('PASS existing bodima users, properties, bookings and inquiries: document counts and BSON digests unchanged')
+      console.log('PASS existing bodima users, properties, bookings, inquiries, notifications and messages: document counts and BSON digests unchanged')
     }
   } finally {
     await existing.close()

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/context'
 import type { User } from '../auth/api'
 import { ListingCard } from '../components/ListingCard'
 import { RequestHistory } from '../requests/RequestHistory'
+import { MessagingSection } from '../communication/Messages'
 import { FavoriteFeedback } from './FavoriteControls'
 import { useActivity } from './activity'
 
@@ -85,6 +86,7 @@ export function TenantDashboard() {
         <a className="underline underline-offset-4" href="#saved">Saved properties</a>
         <a className="underline underline-offset-4" href="#my-bookings">My Bookings</a>
         <a className="underline underline-offset-4" href="#inquiries">My Inquiries</a>
+        <a className="underline underline-offset-4" href="#messages">Messages</a>
       </nav>
       <ProfileForm user={user} />
       <section id="saved" className="mt-8 scroll-mt-24" aria-labelledby="saved-heading">
@@ -113,6 +115,7 @@ export function TenantDashboard() {
         ) : <p className="mt-3 text-muted">Open a listing to see it here.</p>)}
       </section>
       <RequestHistory scope="tenant" />
+      <MessagingSection />
     </main>
   )
 }

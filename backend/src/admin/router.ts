@@ -1,4 +1,5 @@
 import express from 'express'
+import { notificationEvent } from '../communication/events.js'
 import mongoose, { type QueryFilter, type InferSchemaType } from 'mongoose'
 import { roles, User } from '../auth/user.js'
 import { HttpError } from '../http-error.js'
@@ -56,6 +57,10 @@ adminRouter.patch('/properties/:id/review', (request, _response, next) => {
 }, express.json({ limit: '8kb' }), async (request, response) => {
   const { action, rejectionReason, revision } = decision(request.body)
   const filter = { _id: propertyId(request.params.id), isDemo: false, ownerId: { $ne: null } }
+  const property = await Property.findOne(filter).select('ownerId title').lean()
+  if (!property?.ownerId) throw new HttpError(404, 'Submitted property not found.')
+  const event = notificationEvent(action === 'approve' ? 'property_approved' : 'property_rejected', property.ownerId,
+    property.title, `/owner#property-${property._id}`)
   const result = await Property.findOneAndUpdate(
     { ...filter, status: 'pending', __v: revision },
     {
@@ -66,6 +71,7 @@ adminRouter.patch('/properties/:id/review', (request, _response, next) => {
       },
       ...(action === 'approve' ? { $unset: { rejectionReason: 1 } } : {}),
       $inc: { __v: 1 },
+      $push: { notificationEvents: event },
     },
     { returnDocument: 'after', runValidators: true, projection: 'status rejectionReason reviewedAt' },
   )

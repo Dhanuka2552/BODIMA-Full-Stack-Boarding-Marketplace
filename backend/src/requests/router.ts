@@ -2,6 +2,7 @@ import express, { type RequestHandler } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import mongoose from 'mongoose'
 import { User } from '../auth/user.js'
+import { notificationEvent } from '../communication/events.js'
 import { HttpError } from '../http-error.js'
 import { Property, publicVisibility } from '../property.js'
 import { Booking, Inquiry, bookingStatuses } from './models.js'
@@ -43,10 +44,12 @@ for (const [router, owner] of [[tenantRequests, false], [ownerRequests, true]] a
   router.get('/bookings', async (request, response) => {
     const page = historyPage(request.query.page)
     const scope = owner ? { ownerId: objectId(response.locals.user.id) } : { tenantId: objectId(response.locals.user.id) }
+    const target = request.query.booking === undefined ? undefined : objectId(request.query.booking)
+    const filter = target ? { ...scope, _id: target } : scope
     const [rows, statusCounts] = await Promise.all([
-      Booking.find(scope).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
+      Booking.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
       Booking.aggregate<{ _id: typeof bookingStatuses[number]; count: number }>([
-        { $match: scope }, { $group: { _id: '$status', count: { $sum: 1 } } },
+        { $match: filter }, { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
     ])
     const counts = { pending: 0, accepted: 0, rejected: 0, cancelled: 0 }
@@ -94,7 +97,9 @@ tenantRequests.post('/bookings/:propertyId', mutationLimit, ...json, async (requ
   await Booking.updateMany({ tenantId, propertyId: property.propertyId, status: 'accepted', active: true, moveOut: { $lte: today() } },
     { $unset: { active: 1 } }, { timestamps: false })
   try {
-    const booking = await Booking.create({ ...property, ...input, tenantId, active: true })
+    const id = new mongoose.Types.ObjectId()
+    const event = notificationEvent('booking_requested', property.ownerId, property.propertyTitle, `/owner?booking=${id}#booking-requests`)
+    const booking = await Booking.create({ _id: id, ...property, ...input, tenantId, active: true, notificationEvents: [event] })
     response.status(201).json({ id: booking.id, status: booking.status })
   } catch (error) {
     if (duplicate(error)) throw new HttpError(409, 'You already have an active request for this property.')
@@ -104,10 +109,12 @@ tenantRequests.post('/bookings/:propertyId', mutationLimit, ...json, async (requ
 
 tenantRequests.post('/bookings/:id/cancel', mutationLimit, async (request, response) => {
   const scope = { _id: objectId(request.params.id), tenantId: response.locals.user.id }
+  const booking = await Booking.findOne(scope).select('ownerId propertyTitle status').lean()
+  if (!booking) throw new HttpError(404, 'Booking request not found.')
+  const event = notificationEvent('booking_cancelled', booking.ownerId, booking.propertyTitle, `/owner?booking=${scope._id}#booking-requests`)
   const result = await Booking.updateOne({ ...scope, status: 'pending' },
-    { $set: { status: 'cancelled', decidedAt: new Date() }, $unset: { active: 1 } })
+    { $set: { status: 'cancelled', decidedAt: new Date() }, $unset: { active: 1 }, $push: { notificationEvents: event } })
   if (!result.matchedCount) {
-    if (!await Booking.exists(scope)) throw new HttpError(404, 'Booking request not found.')
     throw new HttpError(409, 'Only pending requests can be cancelled.')
   }
   response.status(204).end()
@@ -133,7 +140,9 @@ ownerRequests.patch('/bookings/:id', mutationLimit, ...json, async (request, res
     ? { $set: { status: 'accepted', decidedAt: new Date(), reservedDays: rentalDays(booking.moveIn, booking.moveOut) } }
     : { $set: { status: 'rejected', decidedAt: new Date(), ...(reason && { rejectionReason: reason }) }, $unset: { active: 1 } }
   try {
-    const result = await Booking.updateOne({ ...scope, status: 'pending' }, decision, { runValidators: true })
+    const event = notificationEvent(action === 'accept' ? 'booking_accepted' : 'booking_rejected', booking.tenantId,
+      booking.propertyTitle, `/tenant?booking=${booking._id}#my-bookings`)
+    const result = await Booking.updateOne({ ...scope, status: 'pending' }, { ...decision, $push: { notificationEvents: event } }, { runValidators: true })
     if (!result.matchedCount) throw new HttpError(409, 'The request was already updated. Refresh and try again.')
   } catch (error) {
     if (duplicate(error)) throw new HttpError(409, 'An accepted booking already overlaps these dates.')
@@ -146,7 +155,9 @@ tenantRequests.post('/inquiries/:propertyId', mutationLimit, ...json, async (req
   const input = fields(request.body, ['message'])
   const message = messageText(input.message, 'inquiry', 2000, true)
   const property = await publicProperty(request.params.propertyId)
-  const inquiry = await Inquiry.create({ ...property, tenantId: response.locals.user.id, message })
+  const id = new mongoose.Types.ObjectId()
+  const event = notificationEvent('inquiry_received', property.ownerId, property.propertyTitle, `/messages/${id}`)
+  const inquiry = await Inquiry.create({ _id: id, ...property, tenantId: response.locals.user.id, message, notificationEvents: [event] })
   response.status(201).json({ id: inquiry.id })
 })
 
@@ -154,10 +165,12 @@ ownerRequests.patch('/inquiries/:id', mutationLimit, ...json, async (request, re
   const input = fields(request.body, ['response'])
   const reply = messageText(input.response, 'response', 2000, true)
   const scope = { _id: objectId(request.params.id), ownerId: response.locals.user.id }
+  const inquiry = await Inquiry.findOne(scope).select('tenantId propertyTitle').lean()
+  if (!inquiry) throw new HttpError(404, 'Inquiry not found.')
+  const event = notificationEvent('inquiry_replied', inquiry.tenantId, inquiry.propertyTitle, `/messages/${scope._id}`)
   const result = await Inquiry.updateOne({ ...scope, respondedAt: { $exists: false } },
-    { $set: { response: reply, respondedAt: new Date() } }, { runValidators: true })
+    { $set: { response: reply, respondedAt: new Date() }, $push: { notificationEvents: event } }, { runValidators: true })
   if (!result.matchedCount) {
-    if (!await Inquiry.exists(scope)) throw new HttpError(404, 'Inquiry not found.')
     throw new HttpError(409, 'This inquiry already has a response.')
   }
   response.status(204).end()
