@@ -22,8 +22,7 @@ export function AdminDashboard() {
           <p className="mb-3 px-2 text-sm font-semibold">BODIMA administration</p>
           <nav className="flex flex-wrap gap-2 lg:grid" aria-label="Admin navigation">
             {navigation.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/admin'} className={({ isActive }) =>
-                `inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold ${isActive ? 'bg-white text-brand-dark' : 'text-white hover:bg-white/15'}`}>
+              <NavLink key={to} to={to} end={to === '/admin'} className="route-tab route-tab-on-dark inline-flex min-h-11 items-center gap-2 px-3 text-sm">
                 <Icon size={17} aria-hidden="true" />{label}
               </NavLink>
             ))}

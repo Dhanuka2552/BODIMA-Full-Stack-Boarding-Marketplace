@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import App from './App'
 import { AccountPage, RequireAuth } from './auth/AccountPage'
@@ -25,6 +25,22 @@ export function Site() {
 
 function SiteRoutes() {
   const { pathname, hash } = useLocation()
+  const page = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (preference.matches || !page.current?.animate) return
+    const animation = page.current.animate([
+      { opacity: 0, transform: 'translateY(12px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 300, easing: 'ease-out' })
+    const respectMotion = (event: MediaQueryListEvent) => { if (event.matches) animation.cancel() }
+    preference.addEventListener('change', respectMotion)
+    return () => {
+      animation.cancel()
+      preference.removeEventListener('change', respectMotion)
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
@@ -33,25 +49,27 @@ function SiteRoutes() {
 
   return (
     <>
-      <SiteHeader key={pathname} />
-      <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/properties/:id" element={<PropertyDetail key={pathname} />} />
-        <Route path="/login" element={<AuthPage key="login" />} />
-        <Route path="/register" element={<AuthPage key="register" registration />} />
-        <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
-        <Route path="/notifications" element={<RequireAuth><NotificationHistory /></RequireAuth>} />
-        <Route path="/messages/:id?" element={<RequireAuth><MessagesPage /></RequireAuth>} />
-        <Route path="/tenant" element={<RequireAuth role="tenant"><TenantDashboard /></RequireAuth>} />
-        <Route path="/owner" element={<RequireAuth role="property_owner"><OwnerDashboard /></RequireAuth>} />
-        <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>}>
-          <Route index element={<AdminOverview />} />
-          <Route path="properties" element={<AdminProperties />} />
-          <Route path="properties/:id" element={<AdminPropertyDetail />} />
-          <Route path="users" element={<AdminUsers />} />
-        </Route>
-        <Route path="*" element={<main id="main-content" tabIndex={-1} className="container-shell section-space"><h1 className="section-title">Page not found</h1><Link to="/" className="button button-outline mt-4">Back to home</Link></main>} />
-      </Routes>
+      <SiteHeader />
+      <div ref={page} className="route-content">
+        <Routes>
+          <Route path="/" element={<App />} />
+          <Route path="/properties/:id" element={<PropertyDetail key={pathname} />} />
+          <Route path="/login" element={<AuthPage key="login" />} />
+          <Route path="/register" element={<AuthPage key="register" registration />} />
+          <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+          <Route path="/notifications" element={<RequireAuth><NotificationHistory /></RequireAuth>} />
+          <Route path="/messages/:id?" element={<RequireAuth><MessagesPage /></RequireAuth>} />
+          <Route path="/tenant" element={<RequireAuth role="tenant"><TenantDashboard /></RequireAuth>} />
+          <Route path="/owner" element={<RequireAuth role="property_owner"><OwnerDashboard /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>}>
+            <Route index element={<AdminOverview />} />
+            <Route path="properties" element={<AdminProperties />} />
+            <Route path="properties/:id" element={<AdminPropertyDetail />} />
+            <Route path="users" element={<AdminUsers />} />
+          </Route>
+          <Route path="*" element={<main id="main-content" tabIndex={-1} className="container-shell section-space"><h1 className="section-title">Page not found</h1><Link to="/" className="button button-outline mt-4">Back to home</Link></main>} />
+        </Routes>
+      </div>
       <SiteFooter />
     </>
   )

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import type { User } from '../auth/api'
 import { ListingCard } from '../components/ListingCard'
+import { DashboardSectionLink } from '../components/DashboardSectionLink'
 import { RequestHistory } from '../requests/RequestHistory'
 import { MessagingSection } from '../communication/Messages'
 import { FavoriteFeedback } from './FavoriteControls'
@@ -83,10 +84,10 @@ export function TenantDashboard() {
         <Link to="/#boardings" className="button button-outline">Find boarding</Link>
       </div>
       <nav aria-label="Tenant dashboard sections" className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brand-dark">
-        <a className="underline underline-offset-4" href="#saved">Saved properties</a>
-        <a className="underline underline-offset-4" href="#my-bookings">My Bookings</a>
-        <a className="underline underline-offset-4" href="#inquiries">My Inquiries</a>
-        <a className="underline underline-offset-4" href="#messages">Messages</a>
+        <DashboardSectionLink section="saved">Saved properties</DashboardSectionLink>
+        <DashboardSectionLink section="my-bookings">My Bookings</DashboardSectionLink>
+        <DashboardSectionLink section="inquiries">My Inquiries</DashboardSectionLink>
+        <DashboardSectionLink section="messages">Messages</DashboardSectionLink>
       </nav>
       <ProfileForm user={user} />
       <section id="saved" className="mt-8 scroll-mt-24" aria-labelledby="saved-heading">

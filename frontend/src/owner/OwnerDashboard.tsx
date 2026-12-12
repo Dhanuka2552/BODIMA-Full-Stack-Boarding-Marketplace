@@ -2,6 +2,7 @@ import { Building2, CalendarClock, CircleCheck, House, MapPin, Plus, SquarePen, 
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { MessagingSection } from '../communication/Messages'
+import { DashboardSectionLink } from '../components/DashboardSectionLink'
 import { apiBaseUrl } from '../data/api'
 import { RequestHistory } from '../requests/RequestHistory'
 import { ownerRequest, statusLabels, type DashboardData, type OwnedProperty } from './api'
@@ -27,6 +28,7 @@ type DashboardState = { status: 'loading' | 'error' } | { status: 'ready'; data:
 
 export function OwnerDashboard() {
   const { hash } = useLocation()
+  const activeSection = !hash || hash.startsWith('#property-') ? '#owner-listings-heading' : hash
   const [dashboard, setDashboard] = useState<DashboardState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [editor, setEditor] = useState<'new' | OwnedProperty | null>(null)
@@ -75,7 +77,7 @@ export function OwnerDashboard() {
 
   const data = dashboard.status === 'ready' ? dashboard.data : null
   useEffect(() => {
-    if (data && hash.startsWith('#property-')) {
+    if (data && (hash === '#owner-listings-heading' || hash.startsWith('#property-'))) {
       const target = document.getElementById(hash.slice(1)) ?? document.getElementById('owner-listings-heading')
       target?.scrollIntoView()
     }
@@ -101,10 +103,10 @@ export function OwnerDashboard() {
               </button>
             </header>
             <nav aria-label="Owner dashboard sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brand-dark">
-              <a className="underline underline-offset-4" href="#owner-listings-heading">Your properties</a>
-              <a className="underline underline-offset-4" href="#booking-requests">Booking Requests</a>
-              <a className="underline underline-offset-4" href="#inquiries">Property Inquiries</a>
-              <a className="underline underline-offset-4" href="#messages">Messages</a>
+              <DashboardSectionLink section="owner-listings-heading" current={activeSection}>Your properties</DashboardSectionLink>
+              <DashboardSectionLink section="booking-requests">Booking Requests</DashboardSectionLink>
+              <DashboardSectionLink section="inquiries">Property Inquiries</DashboardSectionLink>
+              <DashboardSectionLink section="messages">Messages</DashboardSectionLink>
             </nav>
             {notice && <p className="mt-4 text-sm font-semibold text-brand-dark" role="status">{notice}</p>}
             {error && <p className="mt-4 text-sm text-red-800" role="alert">{error}</p>}

@@ -13,4 +13,5 @@ export interface Listing {
   nearbyUniversities?: readonly string[]
   images: readonly { src: string; alt: string }[]
   isDemo: boolean
+  isAvailable?: boolean
 }
