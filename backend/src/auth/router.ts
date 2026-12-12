@@ -8,6 +8,7 @@ import { adminRouter } from '../admin/router.js'
 import { HttpError } from '../http-error.js'
 import { ownerProperties } from '../owner/router.js'
 import { tenantRouter } from '../tenant/router.js'
+import { ownerRequests, tenantRequests } from '../requests/router.js'
 import { AuthSession, User, type Role } from './user.js'
 import { hashPassword } from './password.js'
 import { loginInput, registrationInput } from './validation.js'
@@ -99,7 +100,9 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
     next()
   })
   router.use('/owner/properties', requireUser('property_owner'), ownerProperties)
+  router.use('/owner/requests', requireUser('property_owner'), ownerRequests)
   router.use('/admin', requireUser('admin'), adminRouter)
+  router.use('/tenant/requests', requireUser('tenant'), tenantRequests)
   router.use('/tenant', requireUser('tenant'), tenantRouter)
   router.post(['/register', '/login', '/logout'], (request, _response, next) => {
     if (!request.is('application/json')) return next(new HttpError(415, 'Send an application/json body.'))

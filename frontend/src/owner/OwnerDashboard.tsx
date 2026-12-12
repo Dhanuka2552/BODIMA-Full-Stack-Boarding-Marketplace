@@ -1,6 +1,7 @@
 import { Building2, CalendarClock, CircleCheck, House, MapPin, Plus, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { apiBaseUrl } from '../data/api'
+import { RequestHistory } from '../requests/RequestHistory'
 import { ownerRequest, statusLabels, type DashboardData, type OwnedProperty } from './api'
 import { PropertyForm } from './PropertyForm'
 
@@ -90,6 +91,11 @@ export function OwnerDashboard() {
                 <Plus size={18} aria-hidden="true" /> Add property
               </button>
             </header>
+            <nav aria-label="Owner dashboard sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brand-dark">
+              <a className="underline underline-offset-4" href="#owner-listings-heading">Your properties</a>
+              <a className="underline underline-offset-4" href="#booking-requests">Booking Requests</a>
+              <a className="underline underline-offset-4" href="#inquiries">Property Inquiries</a>
+            </nav>
             {notice && <p className="mt-4 text-sm font-semibold text-brand-dark" role="status">{notice}</p>}
             {error && <p className="mt-4 text-sm text-red-800" role="alert">{error}</p>}
             {dashboard.status === 'loading' && <p className="py-8 text-sm text-muted" role="status">Loading properties…</p>}
@@ -150,6 +156,7 @@ export function OwnerDashboard() {
                 </section>
               </>
             )}
+            <RequestHistory scope="owner" />
           </>
         )}
       </div>

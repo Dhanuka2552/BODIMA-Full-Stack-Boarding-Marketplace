@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import type { User } from '../auth/api'
 import { ListingCard } from '../components/ListingCard'
+import { RequestHistory } from '../requests/RequestHistory'
 import { FavoriteFeedback } from './FavoriteControls'
 import { useActivity } from './activity'
 
@@ -80,6 +81,11 @@ export function TenantDashboard() {
         <h1 className="section-title">Tenant dashboard</h1>
         <Link to="/#boardings" className="button button-outline">Find boarding</Link>
       </div>
+      <nav aria-label="Tenant dashboard sections" className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brand-dark">
+        <a className="underline underline-offset-4" href="#saved">Saved properties</a>
+        <a className="underline underline-offset-4" href="#my-bookings">My Bookings</a>
+        <a className="underline underline-offset-4" href="#inquiries">My Inquiries</a>
+      </nav>
       <ProfileForm user={user} />
       <section id="saved" className="mt-8 scroll-mt-24" aria-labelledby="saved-heading">
         <h2 className="section-title" id="saved-heading">Saved properties{data ? ` (${data.favorites.length})` : ''}</h2>
@@ -106,6 +112,7 @@ export function TenantDashboard() {
           </div>
         ) : <p className="mt-3 text-muted">Open a listing to see it here.</p>)}
       </section>
+      <RequestHistory scope="tenant" />
     </main>
   )
 }
