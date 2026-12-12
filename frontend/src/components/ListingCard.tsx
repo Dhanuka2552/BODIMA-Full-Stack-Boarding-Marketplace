@@ -1,13 +1,14 @@
-import { BedDouble, Heart, MapPin } from 'lucide-react'
+import { BedDouble, MapPin } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { Listing } from '../data/listings'
 import { apiBaseUrl } from '../data/api'
+import { FavoriteButton } from '../tenant/FavoriteControls'
 
 const formatRent = new Intl.NumberFormat('en-LK')
 
-export function ListingCard({ listing, favorite, onToggle }: {
+export function ListingCard({ listing, detail = false }: {
   listing: Listing
-  favorite: boolean
-  onToggle: () => void
+  detail?: boolean
 }) {
   const image = listing.images[0]
 
@@ -20,12 +21,10 @@ export function ListingCard({ listing, favorite, onToggle }: {
           <div className="grid aspect-[16/10] place-items-center bg-brand-background text-sm text-muted">Room photo unavailable</div>
         )}
         {listing.isDemo && <span className="absolute top-4 left-4 rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-brand-dark">Demo listing</span>}
-        <button className="favorite absolute top-3 right-3" type="button" aria-label={`Save ${listing.title}`} aria-pressed={favorite} onClick={onToggle}>
-          <Heart size={20} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
-        </button>
+        <FavoriteButton listing={listing} />
       </div>
       <div className="p-5">
-        <h3 className="text-lg font-semibold">{listing.title}</h3>
+        {!detail && <h3 className="text-lg font-semibold"><Link className="hover:underline" to={`/properties/${listing._id}`}>{listing.title}</Link></h3>}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
           <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden="true" />{listing.location}</span>
           <span className="inline-flex items-center gap-1.5"><BedDouble size={15} aria-hidden="true" />{listing.roomType}</span>

@@ -54,3 +54,11 @@ export function registrationInput(input: unknown) {
   if (password !== body.confirmPassword) throw new HttpError(400, 'Passwords must match.')
   return { ...profile, password, role }
 }
+
+export function profileInput(input: unknown) {
+  const body = bodyObject(input)
+  if (Object.keys(body).some(key => !['fullName', 'email', 'phone', 'currentPassword'].includes(key))) {
+    throw new HttpError(400, 'Only profile fields can be updated.')
+  }
+  return { profile: accountInput(body), currentPassword: body.currentPassword === undefined ? undefined : readPassword(body.currentPassword) }
+}

@@ -7,6 +7,7 @@ import mongoose from 'mongoose'
 import { adminRouter } from '../admin/router.js'
 import { HttpError } from '../http-error.js'
 import { ownerProperties } from '../owner/router.js'
+import { tenantRouter } from '../tenant/router.js'
 import { AuthSession, User, type Role } from './user.js'
 import { hashPassword } from './password.js'
 import { loginInput, registrationInput } from './validation.js'
@@ -62,7 +63,7 @@ function requireUser(role?: Role): RequestHandler {
     if (!claims) throw new HttpError(401, 'Sign in to continue.')
     const session = await AuthSession.exists({ _id: claims.sessionId, userId: claims.userId, expiresAt: { $gt: new Date() } })
     if (!session) throw new HttpError(401, 'Sign in to continue.')
-    const user = await User.findById(claims.userId)
+    const user = await User.findById(claims.userId).select('fullName email phone role')
     if (!user) throw new HttpError(401, 'Sign in to continue.')
     if (role && user.role !== role) throw new HttpError(403, 'Your account cannot access this area.')
     response.locals.user = publicUser(user)
@@ -99,6 +100,7 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
   })
   router.use('/owner/properties', requireUser('property_owner'), ownerProperties)
   router.use('/admin', requireUser('admin'), adminRouter)
+  router.use('/tenant', requireUser('tenant'), tenantRouter)
   router.post(['/register', '/login', '/logout'], (request, _response, next) => {
     if (!request.is('application/json')) return next(new HttpError(415, 'Send an application/json body.'))
     next()

@@ -8,11 +8,10 @@ import { locations } from './data/listings'
 import { emptyFilters, filterCount, readSearchParams, searchParams, type Filters, type SearchState } from './data/search'
 import { useProperties } from './data/useProperties'
 
-export default function App({ favorites, toggleFavorite }: { favorites: string[]; toggleFavorite: (id: string) => void }) {
+export default function App() {
   const { search } = useLocation()
   const navigate = useNavigate()
   const applied = readSearchParams(new URLSearchParams(search))
-  const [savedOnly, setSavedOnly] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [resetVersion, setResetVersion] = useState(0)
   const result = useProperties(applied, attempt)
@@ -29,13 +28,11 @@ export default function App({ favorites, toggleFavorite }: { favorites: string[]
   }
 
   function applyFilters(filters: Filters) {
-    setSavedOnly(false)
     setAttempt(current => current + 1)
     move({ ...applied, filters, page: 1 })
   }
 
   function clearFilters() {
-    setSavedOnly(false)
     setResetVersion(current => current + 1)
     move({ filters: emptyFilters, sort: 'newest', page: 1 })
   }
@@ -72,10 +69,10 @@ export default function App({ favorites, toggleFavorite }: { favorites: string[]
         </ul>
       </section>
 
-      <ListingResults result={result} sort={applied.sort} favorites={favorites} savedOnly={savedOnly}
-        canClear={filterCount(applied.filters) > 0 || applied.sort !== 'newest' || savedOnly}
+      <ListingResults result={result} sort={applied.sort}
+        canClear={filterCount(applied.filters) > 0 || applied.sort !== 'newest'}
         location={applied.filters.location} onSort={sort => move({ ...applied, sort, page: 1 }, false)}
-        onSavedView={() => setSavedOnly(!savedOnly)} onFavorite={toggleFavorite} onClear={clearFilters}
+        onClear={clearFilters}
         onPage={page => move({ ...applied, page })} onRetry={() => setAttempt(current => current + 1)} />
       <MarketplaceSections />
     </main>

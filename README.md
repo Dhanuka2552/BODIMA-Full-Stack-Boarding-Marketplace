@@ -2,7 +2,7 @@
 
 **Find your second home.**
 
-BODIMA is a Sri Lankan boarding accommodation marketplace for university students and working professionals. The homepage loads public listings from an Express API backed by MongoDB. Property owners can manage their own submissions and photos. Favorites are held in the current page session.
+BODIMA is a Sri Lankan boarding accommodation marketplace for university students and working professionals. The homepage loads public listings from an Express API backed by MongoDB. Property owners can manage their own submissions and photos. Tenants can update their profiles, save properties, and revisit recently viewed listings.
 
 ## Requirements
 
@@ -45,6 +45,8 @@ Open [the marketplace homepage](http://localhost:5173) and [the API health endpo
 
 Search by property name, location, or nearby university. Open **Filters** to set a monthly rent range, room type, gender preference, or amenities. The results support sorting and pagination, and you can copy the URL to share your search.
 
+Register or sign in as a **Tenant**, then open [the tenant dashboard](http://localhost:5173/tenant) from **My Account**. Select a listing title to open its details and record the view. Use the heart on a listing to add or remove it. **Saved** opens your full collection, which is restored after you sign back in.
+
 To try property management, register with the **Property owner** account type, open [the owner dashboard](http://localhost:5173/owner), and add a listing with at least one JPEG, PNG, or WebP photo. New listings and material edits go to the approval queue. The default local photo directory is `backend/uploads/properties/`. Set `PROPERTY_UPLOAD_DIR` in the backend environment to use a different writable directory.
 
 To review submitted properties and view registered users, create an administrator with the [local provisioning steps](docs/phase-6.md#create-a-local-administrator), then sign in and open [the admin dashboard](http://localhost:5173/admin).
@@ -56,6 +58,8 @@ npm run lint --prefix frontend
 & frontend/node_modules/.bin/eslint.cmd --config frontend/eslint.config.js backend/src
 npm run build --prefix frontend
 npm run build --prefix backend
+npm audit --prefix frontend
+npm audit --prefix backend
 ```
 
 The frontend and backend each produce a `dist/` directory. Run the compiled backend with `npm start --prefix backend`.
@@ -69,3 +73,4 @@ The frontend and backend each produce a `dist/` directory. Run the compiled back
 - See the [Phase 5 property management reference](docs/phase-5.md) for API requests, image storage, and manual checks.
 - See the [Phase 6 administration reference](docs/phase-6.md) for permissions, property review, and manual testing.
 - See the [Phase 7 search reference](docs/phase-7.md) for filter parameters, indexes, and manual testing.
+- See the [Phase 8 tenant dashboard reference](docs/phase-8.md) for profile and favorites endpoints, MongoDB changes, verification, and manual testing.

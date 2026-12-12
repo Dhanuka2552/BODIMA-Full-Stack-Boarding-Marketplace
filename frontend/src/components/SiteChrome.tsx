@@ -63,7 +63,7 @@ export function SiteHeader() {
           <div className="nav-actions">
             {user ? (
               <>
-                <Link to="/account" onClick={() => setOpen(false)}>My Account</Link>
+                <Link to={user.role === 'tenant' ? '/tenant' : '/account'} onClick={() => setOpen(false)}>My Account</Link>
                 <button className="min-h-11 hover:underline disabled:opacity-60" type="button" onClick={() => void signOut()} disabled={leaving}>{leaving ? 'Logging out…' : 'Log out'}</button>
               </>
             ) : !checking && <Link to="/login" onClick={() => setOpen(false)}>Login</Link>}

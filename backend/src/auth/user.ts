@@ -10,6 +10,8 @@ const userSchema = new Schema({
   phone: { type: String, required: true, maxlength: 16 },
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: roles, required: true },
+  favoriteProperties: { type: [Schema.Types.ObjectId], default: undefined },
+  recentlyViewedProperties: { type: [Schema.Types.ObjectId], default: undefined },
 }, { timestamps: true, collection: 'users' })
 
 const sessionSchema = new Schema({

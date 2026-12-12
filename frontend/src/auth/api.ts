@@ -30,13 +30,21 @@ export class AuthError extends Error {
 }
 
 export async function authRequest(path: string, body?: object): Promise<User | null> {
+  const result = await accountRequest<{ user: User }>(path, body ? 'POST' : 'GET', body)
+  return result?.user ?? null
+}
+
+export async function accountRequest<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T | null> {
   let response: Response
   try {
     response = await fetch(`${apiBaseUrl}/api/auth/${path}`, {
-      method: body ? 'POST' : 'GET',
+      method,
       credentials: 'include',
-      signal: AbortSignal.timeout(10000),
-      headers: body ? { 'Content-Type': 'application/json', 'X-Bodima-CSRF': '1' } : undefined,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
+      headers: method === 'GET' ? undefined : {
+        'X-Bodima-CSRF': '1',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -46,8 +54,7 @@ export async function authRequest(path: string, body?: object): Promise<User | n
   if (response.status === 204) return null
   if (!response.ok) {
     const problem = await response.json().catch(() => null)
-    throw new AuthError(response.status, problem?.error ?? 'Authentication is temporarily unavailable.')
+    throw new AuthError(response.status, problem?.error ?? 'The account request could not be completed.')
   }
-  const result: { user: User } = await response.json()
-  return result.user
+  return response.json()
 }

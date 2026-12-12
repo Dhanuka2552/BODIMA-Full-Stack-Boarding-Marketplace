@@ -1,6 +1,6 @@
 # BODIMA development guidelines
 
-- Follow the approved phase scope. Phase 7 adds advanced public search while preserving administrator review, owner management, and authentication. Payments and deployment remain outside this phase.
+- Follow the approved phase scope. Phase 8 adds the tenant dashboard, persistent favorites, and recently viewed listings while preserving public search, administrator review, owner management, and authentication. Payments and deployment remain outside this phase.
 - Keep frontend code in `frontend/`, backend code in `backend/`, and project documentation in `docs/`.
 - Use React, Vite, strict TypeScript, and Tailwind CSS for the frontend. Use Express, strict TypeScript, and Mongoose for the backend.
 - Preserve the brand identity with Poppins, the tagline “Find your second home.”, and the brand colors defined in `frontend/src/styles.css`.
