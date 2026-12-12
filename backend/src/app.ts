@@ -65,10 +65,11 @@ app.get('/api/properties/:id', async (request, response) => {
   const { id } = request.params
   if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
   const property = await Property.findOne({ _id: id, ...publicVisibility })
-    .select(publicFields)
+    .select(`${publicFields} ownerId`)
     .lean()
   if (!property) throw new HttpError(404, 'Property not found.')
-  response.json(property)
+  const { ownerId, ...details } = property
+  response.json({ ...details, acceptsRequests: !details.isDemo && !!ownerId })
 })
 
 app.get('/api/properties/:id/images/:filename', async (request, response) => {

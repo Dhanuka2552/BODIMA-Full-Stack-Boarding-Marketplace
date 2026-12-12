@@ -4,10 +4,11 @@ import { accountRequest } from '../auth/api'
 import { ListingCard } from '../components/ListingCard'
 import { apiBaseUrl } from '../data/api'
 import type { Listing } from '../data/listings'
+import { PropertyRequests } from '../requests/PropertyRequests'
 import { FavoriteFeedback } from './FavoriteControls'
 import { useActivity } from './activity'
 
-type Property = Listing & { description?: string }
+type Property = Listing & { description?: string; acceptsRequests?: boolean }
 
 export function PropertyDetail() {
   const { id } = useParams()
@@ -62,6 +63,7 @@ export function PropertyDetail() {
         {property.description && <p className="mt-4 whitespace-pre-line leading-7">{property.description}</p>}
         <FavoriteFeedback showLoadError />
         {historyError && <p className="mt-3 text-sm" role="alert">{historyError}</p>}
+        {property.acceptsRequests && <PropertyRequests id={property._id} />}
       </div>}
     </main>
   )
