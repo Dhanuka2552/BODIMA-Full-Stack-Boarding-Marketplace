@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin } from 'lucide-react'
-import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { HeroTypewriter } from './components/HeroTypewriter'
 import { ListingResults } from './components/ListingResults'
 import { MarketplaceSections } from './components/MarketplaceSections'
 import { SearchForm } from './components/SearchForm'
@@ -14,8 +15,22 @@ export default function App() {
   const applied = readSearchParams(new URLSearchParams(search))
   const [attempt, setAttempt] = useState(0)
   const [resetVersion, setResetVersion] = useState(0)
+  const homepage = useRef<HTMLElement>(null)
   const result = useProperties(applied, attempt)
   const formKey = searchParams({ filters: applied.filters, page: 1, sort: 'newest' }).toString()
+
+  useEffect(() => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue
+        target.classList.add('premium-revealed')
+        observer.unobserve(target)
+      }
+    }, { threshold: 0.08 })
+    homepage.current?.querySelectorAll('[data-premium-reveal]').forEach(section => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
 
   function move(next: SearchState, focusResults = true) {
     const query = searchParams(next).toString()
@@ -38,29 +53,36 @@ export default function App() {
   }
 
   return (
-    <main id="main-content" tabIndex={-1}>
-      <section className="hero-band" aria-labelledby="hero-heading">
-        <div className="container-shell hero">
-          <div className="hero-copy">
-            <p className="hero-eyebrow"><MapPin size={15} aria-hidden="true" /> Boarding in Sri Lanka</p>
-            <h1 id="hero-heading">Find your<br />second <span>home.</span></h1>
-            <p className="mt-5 max-w-md text-base leading-7 text-muted">Explore affordable boarding near your university or workplace. Compare rooms, monthly rent and the amenities that matter to you.</p>
-          </div>
-          <div className="hero-photo">
-            <img src="/images/hero.webp" alt="A warmly lit furnished bedroom" width="1200" height="800" fetchPriority="high" />
+    <main id="main-content" ref={homepage} className="premium-home" tabIndex={-1}>
+      <section className="premium-hero" aria-labelledby="hero-heading">
+        <div className="container-shell">
+          <div className="premium-hero-grid">
+            <div className="premium-hero-copy">
+              <p className="premium-hero-label"><MapPin size={15} aria-hidden="true" /> Boarding in Sri Lanka</p>
+              <HeroTypewriter />
+              <p className="premium-hero-description">Find a place near your university or workplace. Compare rooms, monthly rent and amenities, then talk directly with the owner.</p>
+              <div className="premium-hero-actions">
+                <Link to={{ search, hash: '#search' }} className="button button-primary"
+                  onClick={() => document.getElementById('search')?.focus({ preventScroll: true })}>Start exploring <ArrowRight size={17} aria-hidden="true" /></Link>
+                <Link to={{ search, hash: '#how-it-works' }} className="button button-outline">How it works</Link>
+              </div>
+            </div>
+            <div className="premium-hero-photo">
+              <img src="/images/hero.webp" alt="Illustrative furnished bedroom with a window overlooking the city" width="1200" height="1200" fetchPriority="high" />
+            </div>
           </div>
           <SearchForm key={`${formKey}:${resetVersion}`} filters={applied.filters} onSearch={applyFilters} onClear={clearFilters} />
         </div>
       </section>
 
-      <section className="container-shell location-section" aria-labelledby="locations-heading">
+      <section className="container-shell location-section" data-premium-reveal aria-labelledby="locations-heading">
         <h2 className="section-title" id="locations-heading">Popular locations</h2>
         <p className="mt-2 text-sm text-muted">Explore boarding near campus, work and everyday essentials.</p>
         <ul className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
           {locations.map(location => (
             <li key={location}>
               <button className="location-button" type="button" onClick={() => applyFilters({ ...emptyFilters, location })}>
-                <MapPin size={17} className="shrink-0 text-brand-accent" aria-hidden="true" />
+                <span className="premium-location-icon"><MapPin size={17} aria-hidden="true" /></span>
                 {location}
                 <ArrowRight size={14} className="ml-auto shrink-0 text-brand-accent" aria-hidden="true" />
               </button>

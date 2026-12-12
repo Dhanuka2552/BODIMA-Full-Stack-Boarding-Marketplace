@@ -22,7 +22,7 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="section-title" id="results-heading" tabIndex={-1}>Featured boardings</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">Explore available rooms. Listings marked as demo use illustrative photos and prices.</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">Browse by rent, location and room type. Demo listings are illustrative.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -46,6 +46,15 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
         {canClear && <button className="font-semibold text-brand-accent underline underline-offset-4" type="button" onClick={onClear}>Clear all filters</button>}
       </div>
       <FavoriteFeedback showLoadError />
+      {result.status === 'loading' && (
+        <div className="premium-listing-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          {['first', 'second', 'third'].map(key => <div className="premium-skeleton" key={key}>
+            <div className="premium-skeleton-image" />
+            <div className="premium-skeleton-line" />
+            <div className="premium-skeleton-line" />
+          </div>)}
+        </div>
+      )}
       {result.status === 'error' && (
         <div className="search-message">
           <p className="font-semibold" role="alert">{result.message}</p>
@@ -53,8 +62,8 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
         </div>
       )}
       {data && (listings.length ? (
-        <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map(listing => <ListingCard listing={listing} key={listing._id} />)}
+        <div className="premium-listing-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {listings.map(listing => <ListingCard listing={listing} key={listing._id} marketplace />)}
         </div>
       ) : (
         <div className="search-message">

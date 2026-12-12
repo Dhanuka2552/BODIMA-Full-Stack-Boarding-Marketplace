@@ -72,3 +72,46 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
 }
+
+.route-tab {
+  position: relative;
+  border-radius: .65rem;
+  color: var(--route-tab-ink, #475569);
+  font-weight: 500;
+  background: transparent;
+  text-decoration: none;
+  transition: background-color 170ms ease-out, color 170ms ease-out;
+}
+
+:where(.main-nav, nav[aria-label$="dashboard sections"]) .route-tab:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: .65rem;
+}
+
+.route-tab-on-dark { --route-tab-ink: #e2e8f0; }
+
+.route-tab:is(:hover, [aria-current]) {
+  color: #047857;
+  background: #d1fae5;
+  text-decoration: none;
+}
+
+.route-tab[aria-current] { font-weight: 600; }
+
+.route-tab::after {
+  position: absolute;
+  bottom: .24rem;
+  left: .65rem;
+  width: .85rem;
+  height: 2px;
+  border-radius: 999px;
+  background: #047857;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 170ms ease-out;
+  content: "";
+}
+
+.route-tab[aria-current]::after { transform: scaleX(1); }

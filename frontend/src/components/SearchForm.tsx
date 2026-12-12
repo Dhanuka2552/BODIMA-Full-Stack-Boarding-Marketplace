@@ -35,10 +35,10 @@ export function SearchForm({ filters, onSearch, onClear }: {
   }
 
   return (
-    <form id="search" className="search-panel" aria-label="Find boarding" onSubmit={submit}>
+    <form id="search" className="search-panel" aria-label="Find boarding" tabIndex={-1} onSubmit={submit}>
       <div className="search-main">
         <div className="search-field">
-          <label htmlFor="search-q" className="search-label"><Search size={16} aria-hidden="true" /> Property, location, or university</label>
+          <label htmlFor="search-q" className="search-label"><Search size={16} aria-hidden="true" /> Property or university</label>
           <input id="search-q" type="search" value={draft.q} onChange={event => change('q', event.currentTarget.value)}
             placeholder="e.g. The Garden Room or SLIIT" maxLength={100} />
         </div>
