@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import App from './App'
 import { AccountPage, RequireAuth } from './auth/AccountPage'
@@ -8,9 +8,19 @@ import { OwnerDashboard } from './owner/OwnerDashboard'
 import { AdminDashboard, AdminOverview } from './admin/AdminDashboard'
 import { AdminProperties, AdminUsers } from './admin/AdminLists'
 import { AdminPropertyDetail } from './admin/AdminPropertyDetail'
+import { useAuth } from './auth/context'
+import { ActivityProvider } from './tenant/ActivityProvider'
+import { TenantDashboard } from './tenant/TenantDashboard'
+import { PropertyDetail } from './tenant/PropertyDetail'
 
 export function Site() {
-  const [favorites, setFavorites] = useState<string[]>([])
+  const { user } = useAuth()
+  return user?.role === 'tenant'
+    ? <ActivityProvider key={user.id}><SiteRoutes /></ActivityProvider>
+    : <SiteRoutes />
+}
+
+function SiteRoutes() {
   const { pathname, hash } = useLocation()
 
   useEffect(() => {
@@ -18,18 +28,16 @@ export function Site() {
     else window.scrollTo(0, 0)
   }, [pathname, hash])
 
-  function toggleFavorite(id: string) {
-    setFavorites(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
-  }
-
   return (
     <>
       <SiteHeader key={pathname} />
       <Routes>
-        <Route path="/" element={<App favorites={favorites} toggleFavorite={toggleFavorite} />} />
+        <Route path="/" element={<App />} />
+        <Route path="/properties/:id" element={<PropertyDetail key={pathname} />} />
         <Route path="/login" element={<AuthPage key="login" />} />
         <Route path="/register" element={<AuthPage key="register" registration />} />
         <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+        <Route path="/tenant" element={<RequireAuth role="tenant"><TenantDashboard /></RequireAuth>} />
         <Route path="/owner" element={<RequireAuth role="property_owner"><OwnerDashboard /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>}>
           <Route index element={<AdminOverview />} />

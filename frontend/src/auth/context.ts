@@ -9,6 +9,7 @@ interface AuthContextValue {
   login: (credentials: Credentials) => Promise<void>
   register: (registration: Registration) => Promise<void>
   logout: () => Promise<void>
+  updateProfile: (profile: Pick<User, 'fullName' | 'email' | 'phone'> & { currentPassword?: string }) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

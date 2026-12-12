@@ -31,6 +31,10 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
 
   if (auth.user) {
     if (auth.user.role === 'admin') return <Navigate to={typeof from === 'string' && from.startsWith('/admin/') ? from : '/admin'} replace />
+    if (auth.user.role === 'tenant') {
+      const returnTo = typeof from === 'string' && /^\/properties\/[a-f\d]{24}$/i.test(from) ? from : null
+      return <Navigate to={returnTo ?? (from === '/tenant#saved' ? from : '/tenant')} replace />
+    }
     return <Navigate to={from === '/owner' && auth.user.role === 'property_owner' ? '/owner' : '/account'} replace />
   }
 

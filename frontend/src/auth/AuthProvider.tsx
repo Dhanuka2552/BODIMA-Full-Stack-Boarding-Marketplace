@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AuthError, authRequest, type Credentials, type Registration, type User } from './api'
+import { accountRequest, AuthError, authRequest, type Credentials, type Registration, type User } from './api'
 import { AuthContext } from './context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -46,5 +46,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  return <AuthContext.Provider value={{ user, checking, sessionError, refresh, login, register, logout }}>{children}</AuthContext.Provider>
+  async function updateProfile(profile: Pick<User, 'fullName' | 'email' | 'phone'> & { currentPassword?: string }) {
+    const result = await accountRequest<{ user: User }>('tenant/profile', 'PATCH', profile)
+    if (!result) throw new Error('The profile could not be loaded.')
+    setUser(current => current?.id === result.user.id ? result.user : current)
+  }
+
+  return <AuthContext.Provider value={{ user, checking, sessionError, refresh, login, register, logout, updateProfile }}>{children}</AuthContext.Provider>
 }
