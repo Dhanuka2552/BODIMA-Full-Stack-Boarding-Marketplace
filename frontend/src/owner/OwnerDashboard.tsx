@@ -1,5 +1,7 @@
 import { Building2, CalendarClock, CircleCheck, House, MapPin, Plus, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { MessagingSection } from '../communication/Messages'
 import { apiBaseUrl } from '../data/api'
 import { RequestHistory } from '../requests/RequestHistory'
 import { ownerRequest, statusLabels, type DashboardData, type OwnedProperty } from './api'
@@ -24,6 +26,7 @@ const statusStyles: Record<OwnedProperty['status'], string> = {
 type DashboardState = { status: 'loading' | 'error' } | { status: 'ready'; data: DashboardData }
 
 export function OwnerDashboard() {
+  const { hash } = useLocation()
   const [dashboard, setDashboard] = useState<DashboardState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [editor, setEditor] = useState<'new' | OwnedProperty | null>(null)
@@ -71,6 +74,12 @@ export function OwnerDashboard() {
   }
 
   const data = dashboard.status === 'ready' ? dashboard.data : null
+  useEffect(() => {
+    if (data && hash.startsWith('#property-')) {
+      const target = document.getElementById(hash.slice(1)) ?? document.getElementById('owner-listings-heading')
+      target?.scrollIntoView()
+    }
+  }, [data, hash])
   return (
     <main id="main-content" tabIndex={-1} className="bg-brand-background">
       <div className="container-shell section-space">
@@ -95,6 +104,7 @@ export function OwnerDashboard() {
               <a className="underline underline-offset-4" href="#owner-listings-heading">Your properties</a>
               <a className="underline underline-offset-4" href="#booking-requests">Booking Requests</a>
               <a className="underline underline-offset-4" href="#inquiries">Property Inquiries</a>
+              <a className="underline underline-offset-4" href="#messages">Messages</a>
             </nav>
             {notice && <p className="mt-4 text-sm font-semibold text-brand-dark" role="status">{notice}</p>}
             {error && <p className="mt-4 text-sm text-red-800" role="alert">{error}</p>}
@@ -118,12 +128,14 @@ export function OwnerDashboard() {
                 </dl>
                 <section className="mt-8" aria-labelledby="owner-listings-heading">
                   <h2 id="owner-listings-heading" className="section-title">Your properties</h2>
+                  {hash.startsWith('#property-') && !data.properties.some(property => hash === `#property-${property.id}`) &&
+                    <p className="mt-2 text-sm text-muted">The property from this notification is no longer on your dashboard.</p>}
                   {!data.properties.length ? (
                     <p className="owner-panel-light mt-4 text-sm text-muted">Your properties will appear here after you add your first listing.</p>
                   ) : (
                     <div className="mt-4 grid gap-4 lg:grid-cols-2">
                       {data.properties.map(property => (
-                        <article className="owner-listing" key={property.id}>
+                        <article className="owner-listing scroll-mt-24" key={property.id} id={`property-${property.id}`}>
                           {property.images[0] && <img src={apiBaseUrl + property.images[0].src} width="120" height="112" alt={property.images[0].alt} loading="lazy" />}
                           <div className="min-w-0 flex-1">
                             <h3 className="break-words font-semibold">{property.title}</h3>
@@ -157,6 +169,7 @@ export function OwnerDashboard() {
               </>
             )}
             <RequestHistory scope="owner" />
+            <MessagingSection />
           </>
         )}
       </div>

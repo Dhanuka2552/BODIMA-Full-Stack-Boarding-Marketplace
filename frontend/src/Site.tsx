@@ -12,12 +12,15 @@ import { useAuth } from './auth/context'
 import { ActivityProvider } from './tenant/ActivityProvider'
 import { TenantDashboard } from './tenant/TenantDashboard'
 import { PropertyDetail } from './tenant/PropertyDetail'
+import { MessagesPage } from './communication/Messages'
+import { NotificationHistory, NotificationsProvider } from './communication/Notifications'
 
 export function Site() {
   const { user } = useAuth()
-  return user?.role === 'tenant'
-    ? <ActivityProvider key={user.id}><SiteRoutes /></ActivityProvider>
-    : <SiteRoutes />
+  if (!user) return <SiteRoutes />
+  return <NotificationsProvider key={user.id}>
+    {user.role === 'tenant' ? <ActivityProvider><SiteRoutes /></ActivityProvider> : <SiteRoutes />}
+  </NotificationsProvider>
 }
 
 function SiteRoutes() {
@@ -37,6 +40,8 @@ function SiteRoutes() {
         <Route path="/login" element={<AuthPage key="login" />} />
         <Route path="/register" element={<AuthPage key="register" registration />} />
         <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+        <Route path="/notifications" element={<RequireAuth><NotificationHistory /></RequireAuth>} />
+        <Route path="/messages/:id?" element={<RequireAuth><MessagesPage /></RequireAuth>} />
         <Route path="/tenant" element={<RequireAuth role="tenant"><TenantDashboard /></RequireAuth>} />
         <Route path="/owner" element={<RequireAuth role="property_owner"><OwnerDashboard /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>}>

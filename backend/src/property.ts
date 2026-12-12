@@ -1,4 +1,5 @@
 import { Schema, model } from 'mongoose'
+import { eventSchema } from './communication/events.js'
 
 export const roomTypes = ['Private room', 'Shared room', 'Studio'] as const
 export const genderPreferences = ['Women only', 'Men only', 'Any gender'] as const
@@ -17,6 +18,7 @@ const contactSchema = new Schema({
 }, { _id: false })
 
 const propertySchema = new Schema({
+  notificationEvents: { type: [eventSchema], default: undefined, select: false },
   ownerId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   title: { type: String, required: true, trim: true, maxlength: 160 },
   description: { type: String, required: true, trim: true, maxlength: 4000 },
@@ -46,4 +48,5 @@ propertySchema.index({ monthlyRent: 1, _id: 1 }, { name: 'public_property_rent',
 propertySchema.index({ createdAt: -1, _id: -1 }, { name: 'public_property_newest', partialFilterExpression: publicVisibility })
 propertySchema.index({ amenities: 1 }, { name: 'public_property_amenities', partialFilterExpression: publicVisibility })
 
+propertySchema.index({ 'notificationEvents._id': 1 }, { sparse: true })
 export const Property = model('Property', propertySchema)

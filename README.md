@@ -49,6 +49,8 @@ Register or sign in as a **Tenant**, then open [the tenant dashboard](http://loc
 
 On an approved, available listing managed by a property owner, tenants can choose **Request Booking** or **Ask a question**. The tenant dashboard shows the request status and any inquiry response. Owners can review incoming bookings and respond to inquiries from [the owner dashboard](http://localhost:5173/owner). Demo listings are browse-only.
 
+The signed-in navigation bell shows unread notifications for bookings, inquiries, messages, and property reviews. Open **Messages** from the tenant or owner dashboard to revisit an inquiry and exchange private follow-ups after the first reply. The notification history is available at [Notifications](http://localhost:5173/notifications).
+
 To try property management, register with the **Property owner** account type, open [the owner dashboard](http://localhost:5173/owner), and add a listing with at least one JPEG, PNG, or WebP photo. New listings and material edits go to the approval queue. The default local photo directory is `backend/uploads/properties/`. Set `PROPERTY_UPLOAD_DIR` in the backend environment to use a different writable directory.
 
 To review submitted properties and view registered users, create an administrator with the [local provisioning steps](docs/phase-6.md#create-a-local-administrator), then sign in and open [the admin dashboard](http://localhost:5173/admin).
@@ -77,3 +79,4 @@ The frontend and backend each produce a `dist/` directory. Run the compiled back
 - See the [Phase 7 search reference](docs/phase-7.md) for filter parameters, indexes, and manual testing.
 - See the [Phase 8 tenant dashboard reference](docs/phase-8.md) for profile and favorites endpoints, MongoDB changes, verification, and manual testing.
 - See the [Phase 9 booking and inquiry reference](docs/phase-9.md) for request rules, endpoints, and test instructions.
+- See the [Phase 10 notifications and communication reference](docs/phase-10.md) for delivery recovery, message privacy, endpoints, and test instructions.

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { accountRequest } from '../auth/api'
 
 type Status = 'pending' | 'accepted' | 'rejected' | 'cancelled'
@@ -34,12 +35,13 @@ interface Page<T> {
 
 type Mutate = (id: string, method: 'POST' | 'PATCH', notice: string, body?: object) => Promise<void>
 
-function History<T extends RequestItem>({ name, heading, scope, resource, empty, render }: {
+function History<T extends RequestItem>({ name, heading, scope, resource, empty, bookingId, render }: {
   name: string
   heading: string
   scope: 'tenant' | 'owner'
   resource: 'bookings' | 'inquiries'
   empty: string
+  bookingId?: string
   render: (row: T, mutate: Mutate, busy: boolean) => ReactNode
 }) {
   const [page, setPage] = useState(1)
@@ -53,7 +55,9 @@ function History<T extends RequestItem>({ name, heading, scope, resource, empty,
   const path = `${scope}/requests/${resource}`
   useEffect(() => {
     const controller = new AbortController()
-    accountRequest<Page<T>>(`${path}?page=${page}`, 'GET', undefined, controller.signal).then(result => {
+    const search = new URLSearchParams({ page: String(page) })
+    if (bookingId) search.set('booking', bookingId)
+    accountRequest<Page<T>>(`${path}?${search}`, 'GET', undefined, controller.signal).then(result => {
       if (result && !controller.signal.aborted) setData(result)
     }).catch((problem: Error) => {
       if (!controller.signal.aborted) setLoadError(problem.message)
@@ -61,7 +65,7 @@ function History<T extends RequestItem>({ name, heading, scope, resource, empty,
       if (!controller.signal.aborted) setLoading(false)
     })
     return () => controller.abort()
-  }, [path, page, attempt])
+  }, [path, page, attempt, bookingId])
 
   function reload(next = page) {
     setLoading(true)
@@ -90,6 +94,7 @@ function History<T extends RequestItem>({ name, heading, scope, resource, empty,
   return (
     <section id={name} className="mt-8 scroll-mt-24" aria-labelledby={`${name}-heading`}>
       <h2 id={`${name}-heading`} className="section-title">{heading}</h2>
+      {bookingId && <Link className="mt-2 inline-block text-sm font-semibold underline" to={`/${scope}#${name}`}>Show all bookings</Link>}
       {data?.counts && <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {Object.entries(data.counts).map(([status, count]) => <div key={status} className="owner-panel-light">
           <dt className="text-sm text-muted">{statuses[status as Status]}</dt><dd className="mt-1 text-xl font-semibold">{count}</dd>
@@ -153,10 +158,13 @@ function BookingActions({ row, scope, mutate, busy }: { row: Booking; scope: 'te
 
 export function RequestHistory({ scope }: { scope: 'tenant' | 'owner' }) {
   const owner = scope === 'owner'
+  const [search] = useSearchParams()
+  const booking = search.get('booking') ?? ''
+  const bookingId = /^[a-f\d]{24}$/i.test(booking) ? booking : undefined
   return (
     <>
-      <History<Booking> name={owner ? 'booking-requests' : 'my-bookings'} heading={owner ? 'Booking Requests' : 'My Bookings'} scope={scope} resource="bookings"
-        empty={owner ? 'No booking requests for your properties yet.' : 'You have no booking requests yet.'}
+      <History<Booking> key={bookingId} bookingId={bookingId} name={owner ? 'booking-requests' : 'my-bookings'} heading={owner ? 'Booking Requests' : 'My Bookings'} scope={scope} resource="bookings"
+        empty={bookingId ? 'This booking is unavailable.' : owner ? 'No booking requests for your properties yet.' : 'You have no booking requests yet.'}
         render={(row, mutate, busy) => <>
           <p className="mt-2 text-sm font-semibold">{statuses[row.status]}</p>
           <p className="mt-1 text-sm">Move-in {row.moveIn} · {row.durationMonths} {row.durationMonths === 1 ? 'month' : 'months'}</p>
@@ -183,6 +191,7 @@ export function RequestHistory({ scope }: { scope: 'tenant' | 'owner' }) {
             </label>
             <button type="submit" className="button button-primary mt-2" disabled={busy}>Send response</button>
           </form> : <p className="mt-3 text-sm text-muted">Awaiting owner response.</p>}
+          <Link className="mt-3 inline-block text-sm font-semibold underline" to={`/messages/${row.id}`}>Open conversation</Link>
         </>} />
     </>
   )

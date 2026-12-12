@@ -2,6 +2,7 @@ import { ArrowUpRight, House, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { NotificationBell } from '../communication/Notifications'
 
 const links = [
   ['/', 'Home'],
@@ -53,9 +54,12 @@ export function SiteHeader() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <div className="container-shell header-inner">
         <Brand />
-        <button id="menu-toggle" type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(!open)}>
-          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </button>
+        <div className="flex shrink-0 items-center gap-3">
+          {user && <NotificationBell />}
+          <button id="menu-toggle" type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen(!open)}>
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </div>
         <nav id="main-navigation" aria-label="Main navigation" className={open ? 'main-nav is-open' : 'main-nav'}>
           <div className="nav-links">
             {links.map(([url, label]) => <Link key={url} to={homeSection(url, homeSearch)} onClick={() => setOpen(false)}>{label}</Link>)}

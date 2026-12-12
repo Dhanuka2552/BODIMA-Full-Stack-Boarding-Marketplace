@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit'
 import jwt, { type JwtPayload } from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import { adminRouter } from '../admin/router.js'
+import { messaging, notifications } from '../communication/router.js'
 import { HttpError } from '../http-error.js'
 import { ownerProperties } from '../owner/router.js'
 import { tenantRouter } from '../tenant/router.js'
@@ -100,6 +101,8 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>) {
     next()
   })
   router.use('/owner/properties', requireUser('property_owner'), ownerProperties)
+  router.use('/notifications', requireUser(), notifications)
+  router.use('/messages', requireUser(), messaging)
   router.use('/owner/requests', requireUser('property_owner'), ownerRequests)
   router.use('/admin', requireUser('admin'), adminRouter)
   router.use('/tenant/requests', requireUser('tenant'), tenantRequests)
