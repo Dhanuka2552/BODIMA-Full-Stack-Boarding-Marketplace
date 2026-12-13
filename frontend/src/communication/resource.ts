@@ -7,8 +7,15 @@ export function useCommunicationResource<T>(path: string, interval = 0) {
   useEffect(() => {
     const controller = new AbortController()
     let timer: number | undefined
+    let loading = false
+
+    function onVisibilityChange() {
+      window.clearTimeout(timer)
+      if (!document.hidden && !loading) void load()
+    }
 
     async function load() {
+      loading = true
       try {
         const result = await accountRequest<T>(path, 'GET', undefined, controller.signal)
         if (result && !controller.signal.aborted) setState({ path, attempt, data: result })
@@ -18,14 +25,19 @@ export function useCommunicationResource<T>(path: string, interval = 0) {
           error: error instanceof Error ? error.message : 'Unable to load this information.',
         }))
       } finally {
-        if (interval && !controller.signal.aborted) timer = window.setTimeout(load, interval)
+        loading = false
+        if (interval && !document.hidden && !controller.signal.aborted) {
+          timer = window.setTimeout(load, interval)
+        }
       }
     }
 
     void load()
+    if (interval) document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       controller.abort()
       window.clearTimeout(timer)
+      if (interval) document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [path, interval, attempt])
 

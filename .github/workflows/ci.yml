@@ -1,0 +1,52 @@
+name: BODIMA CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix frontend
+          npm ci --prefix backend
+      - name: Audit locked dependencies
+        run: |
+          npm audit --prefix frontend
+          npm audit --prefix backend
+      - name: Lint and build
+        run: |
+          npm run lint --prefix frontend
+          frontend/node_modules/.bin/eslint --config frontend/eslint.config.js backend/src
+          npm run build --prefix frontend
+          npm run build --prefix backend
+      - name: Run isolated API and browser regressions
+        working-directory: backend
+        env:
+          PHASE9_CHROME: /usr/bin/google-chrome
+        run: node test/phase-9.mjs --isolated --phase-10 --phase-12 --browser

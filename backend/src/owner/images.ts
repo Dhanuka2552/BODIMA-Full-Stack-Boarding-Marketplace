@@ -100,6 +100,10 @@ export function sendImage(response: Response, filename: string) {
   return new Promise<void>((resolve, reject) => {
     response.sendFile(filename, { root: uploadDirectory(), cacheControl: false }, error => {
       if (!error) return resolve()
+      // Express reports a cancelled download through the sendFile callback.
+      // Only suppress it when the connection is already gone.
+      if ('code' in error && error.code === 'ECONNABORTED'
+        && (response.destroyed || response.socket?.destroyed)) return resolve()
       if (error instanceof Error && 'status' in error && error.status === 404) {
         return reject(new HttpError(404, 'Image not found.'))
       }

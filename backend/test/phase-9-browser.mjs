@@ -5,27 +5,41 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-async function until(check, label) {
-  for (let i = 0; i < 100; i++) {
+async function until(check, label, attempts = 100) {
+  for (let i = 0; i < attempts; i++) {
     if (await check()) return
     await delay(100)
   }
   throw new Error('Browser check timed out: ' + label)
 }
 
-export async function runBrowser({ apiPort, password, propertyId, moveIn, verifyCommunication }) {
+export async function runBrowser({ apiPort, password, propertyId, moveIn, verifyCommunication, verifyPremium }) {
   const origin = 'http://127.0.0.1:5173'
   const frontend = resolve('../frontend')
   const root = resolve('dist')
   const profile = await mkdtemp(resolve(root, 'phase9-chrome-'))
   assert.equal(dirname(profile), root)
   const browser = process.env.PHASE9_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-  const vite = spawn(process.execPath, [
-    resolve(frontend, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5173', '--strictPort',
-  ], { cwd: frontend, env: { ...process.env, VITE_API_BASE_URL: 'http://127.0.0.1:' + apiPort }, windowsHide: true, stdio: 'ignore' })
+  const viteBin = resolve(frontend, 'node_modules/vite/bin/vite.js')
+  const childEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    /^(PATH|PATHEXT|HOME|USERPROFILE|SYSTEMROOT|WINDIR|TEMP|TMP|TMPDIR|LOCALAPPDATA|APPDATA|LANG|DISPLAY|XDG_RUNTIME_DIR)$/i.test(key)))
+  const viteOptions = {
+    cwd: frontend, env: { ...childEnv, VITE_API_BASE_URL: 'http://127.0.0.1:' + apiPort }, windowsHide: true,
+  }
+  let vite
   let chrome
   let socket
   try {
+    const outDir = resolve(profile, 'frontend')
+    if (verifyPremium) {
+      const build = spawn(process.execPath, [viteBin, 'build', '--outDir', outDir, '--logLevel', 'error'],
+        { ...viteOptions, stdio: 'inherit' })
+      const [code] = await once(build, 'exit')
+      assert.equal(code, 0, 'Build with the isolated API base URL')
+    }
+    const preview = verifyPremium ? ['preview', '--outDir', outDir] : []
+    vite = spawn(process.execPath, [viteBin, ...preview, '--host', '127.0.0.1', '--port', '5173', '--strictPort'],
+      { ...viteOptions, stdio: 'ignore' })
     await until(async () => {
       if (vite.exitCode !== null) throw new Error('Disposable Vite server could not start on 127.0.0.1:5173.')
       return fetch(origin).then(response => response.ok).catch(() => false)
@@ -33,7 +47,7 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
     chrome = spawn(browser, [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
       '--user-data-dir=' + profile, 'about:blank',
-    ], { windowsHide: true, stdio: 'ignore' })
+    ], { env: childEnv, windowsHide: true, stdio: 'ignore' })
     let chromeError
     chrome.on('error', error => { chromeError = error })
     let port
@@ -104,6 +118,11 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
     }
     const fixtureEmail = 'browser@example.test'
     await send('Page.enable')
+    await send('Page.bringToFront')
+    console.log('Local Chromium browser: %s (%s)', browser, (await send('Browser.getVersion')).product)
+    if (verifyPremium) {
+      await (await import('./phase-12-browser.mjs')).verifyPremiumUI({ send, run, goto, see, click, fill, viewport, until })
+    }
     await goto('/')
     await see('Find your')
     await see('Featured boardings')
@@ -175,7 +194,7 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
     await see('Browser acceptance.')
     await see('Browser response.')
     assert.ok(await run(ids => ids.every(id => !document.querySelector(id + ' [role=alert]')), sections))
-    console.log('PASS Chrome desktop, 390px and 320px: guest redirect, registration, booking cancellation and acceptance, inquiry response, persisted history, and retry after request failures')
+    console.log('PASS browser desktop, 390px and 320px: guest redirect, registration, booking cancellation and acceptance, inquiry response, persisted history, and retry after request failures')
     if (verifyCommunication) await verifyCommunication({ send, run, goto, see, click, fill, login, logout, viewport, until })
   } finally {
     socket?.close()

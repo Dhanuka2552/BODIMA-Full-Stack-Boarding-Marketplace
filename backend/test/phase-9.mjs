@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, rmdir } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rmdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import mongoose from 'mongoose'
 import sharp from 'sharp'
-import { app } from '../dist/app.js'
+import { createApp } from '../dist/app.js'
 import { User, AuthSession } from '../dist/auth/user.js'
 import { hashPassword } from '../dist/auth/password.js'
 import { Property } from '../dist/property.js'
@@ -14,11 +14,18 @@ import { bookingInput, today } from '../dist/requests/validation.js'
 import { demoProperties } from '../dist/seed-data.js'
 
 const database = 'bodima_phase9_test_' + randomUUID().replaceAll('-', '')
-const existing = new mongoose.mongo.MongoClient(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017', { serverSelectionTimeoutMS: 5000 })
+const standalone = process.argv.includes('--isolated')
+const phase12 = process.argv.includes('--phase-12')
+const existingUploads = resolve(process.env.PROPERTY_UPLOAD_DIR || 'uploads/properties')
+const temporaryPhase8 = 'bodima_phase8_97aa2331234d46aeb9c3170dca1da174'
+const existing = standalone ? null : new mongoose.mongo.MongoClient(
+  process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017', { serverSelectionTimeoutMS: 5000 },
+)
 const uploads = await mkdtemp(resolve('dist/phase9-photos-'))
 process.env.PROPERTY_UPLOAD_DIR = uploads
 process.env.JWT_SECRET = randomBytes(32).toString('hex')
 process.env.NODE_ENV = 'development'
+delete process.env.APP_ORIGINS
 
 const password = randomUUID()
 const origin = 'http://localhost:5173'
@@ -32,17 +39,32 @@ let listener
 let baseline
 
 async function snapshot() {
-  const collections = {}
-  for (const name of ['users', 'properties', 'bookings', 'inquiries', 'notifications', 'messages']) {
-    const digest = createHash('sha256')
-    let count = 0
-    for await (const document of existing.db('bodima').collection(name).find({}, { raw: true }).sort({ _id: 1 })) {
-      digest.update(document)
-      count++
+  const snapshots = {}
+  for (const name of phase12 ? ['bodima', temporaryPhase8] : ['bodima']) {
+    const db = existing.db(name)
+    const available = await db.listCollections({}, { nameOnly: true }).toArray()
+    const durable = available.map(item => item.name).filter(item => item !== 'auth_sessions')
+    for (const collection of durable) {
+      const digest = createHash('sha256')
+      let count = 0
+      for await (const document of db.collection(collection).find({}, { raw: true }).sort({ _id: 1 })) {
+        digest.update(document)
+        count++
+      }
+      snapshots[name + '/' + collection] = { count, digest: digest.digest('hex') }
     }
-    collections[name] = { count, digest: digest.digest('hex') }
   }
-  return collections
+  if (phase12) {
+    const entries = await readdir(existingUploads, { withFileTypes: true }).catch(error => {
+      if (error.code === 'ENOENT') return []
+      throw error
+    })
+    snapshots.uploads = {}
+    for (const entry of entries.filter(entry => entry.isFile())) {
+      snapshots.uploads[entry.name] = createHash('sha256').update(await readFile(resolve(existingUploads, entry.name))).digest('hex')
+    }
+  }
+  return snapshots
 }
 
 async function api(path, { cookie, method = 'GET', body, status, csrf = true, site = origin, raw = false } = {}) {
@@ -66,12 +88,14 @@ const login = (email, status = 200) => api('/auth/login', { method: 'POST', stat
 const logout = cookie => api('/auth/logout', { method: 'POST', cookie, status: 204, body: {} })
 
 try {
-  await existing.connect()
-  baseline = await snapshot()
+  if (existing) {
+    await existing.connect()
+    baseline = await snapshot()
+  }
   await mongoose.connect('mongodb://127.0.0.1:27017', { dbName: database, serverSelectionTimeoutMS: 5000 })
   await Promise.all([Property.init(), User.init(), AuthSession.init(), Booking.init(), Inquiry.init(), Message.init(), Notification.init()])
   listener = await new Promise((ready, fail) => {
-    const server = app.listen(0, '127.0.0.1', () => ready(server))
+    const server = createApp().listen(0, '127.0.0.1', () => ready(server))
     server.once('error', fail)
   })
   assert.equal((await api('/health')).data.database, 'connected')
@@ -99,6 +123,9 @@ try {
 
   const firstEmail = 'first@example.test'
   const first = await register(firstEmail)
+  if (phase12) {
+    await (await import('./phase-12.mjs')).verifySecurity({ api, first, firstEmail, password })
+  }
   let tenantA = first.cookie
   const tenantB = (await register('second@example.test')).cookie
   const ownerA = (await register('owner@example.test','property_owner')).cookie
@@ -124,6 +151,19 @@ try {
     multipart.set('details', JSON.stringify(details))
     if (upload) multipart.set('images', new Blob([png],{type:'image/png'}), 'fixture.png')
     return multipart
+  }
+  if (phase12) {
+    for (const [bytes, type, status] of [
+      [png, 'text/plain', 415],
+      [png, 'image/jpeg', 415],
+      [Buffer.alloc(4 * 1024 * 1024 + 1), 'image/png', 413],
+    ]) {
+      const invalid = form(listing)
+      invalid.set('images', new Blob([bytes], { type }), 'invalid-fixture')
+      await api(ownerProperties, { cookie: ownerA, method: 'POST', status, body: invalid })
+    }
+    assert.deepEqual(await readdir(uploads), [])
+    console.log('PASS Phase 12: unsupported or mismatched upload types, oversized uploads and no leftover files')
   }
   const owned = (await api(ownerProperties, {cookie:ownerA,method:'POST',status:201,body:form(listing,true)})).data
   const propertyId = owned.id
@@ -276,7 +316,14 @@ try {
       if(process.argv.includes('--browser')){
         await (await import('./phase-9-browser.mjs')).runBrowser({
           apiPort: listener.address().port, password, propertyId, moveIn: dateAfter(180), verifyCommunication,
+          verifyPremium: phase12,
         })
+        if (phase12) {
+          const browserTenant = await User.findOne({ email: 'browser@example.test' }).orFail()
+          const rows = await Booking.find({ propertyId, tenantId: browserTenant._id }).lean()
+          assert.deepEqual(rows.map(row => row.status).sort(), ['accepted', 'cancelled'])
+          console.log('PASS Phase 12: both browser booking outcomes persisted in MongoDB')
+        }
       }
     }
     await api(ownerProperty,{cookie:ownerA,method:'DELETE',status:204})
@@ -304,16 +351,19 @@ try {
   try {
     if(listener?.listening) await new Promise(done=>listener.close(done))
     if(mongoose.connection.readyState===1){
-      assert.match(mongoose.connection.name,/^bodima_phase9_test_[a-f0-9]{32}$/)
+      assert.equal(mongoose.connection.name, database)
+      assert.match(database,/^bodima_phase9_test_[a-f0-9]{32}$/)
       await mongoose.connection.dropDatabase()
       await mongoose.disconnect()
     }
     await rmdir(uploads)
     if(baseline){
       assert.deepEqual(await snapshot(),baseline)
-      console.log('PASS existing bodima users, properties, bookings, inquiries, notifications and messages: document counts and BSON digests unchanged')
+      console.log(phase12
+        ? 'PASS existing BODIMA and Phase 8 temporary durable records and BODIMA uploads: counts and SHA-256 digests unchanged'
+        : 'PASS existing BODIMA durable records: counts and SHA-256 digests unchanged')
     }
   } finally {
-    await existing.close()
+    await existing?.close()
   }
 }

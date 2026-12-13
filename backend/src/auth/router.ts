@@ -42,7 +42,7 @@ function sessionClaims(request: Request): { sessionId: string; userId: string } 
   } catch {
     return
   }
-  if (typeof claims === 'string' || typeof claims.jti !== 'string'
+  if (typeof claims === 'string' || !Number.isFinite(claims.exp) || typeof claims.jti !== 'string'
     || typeof claims.sub !== 'string' || !mongoose.isObjectIdOrHexString(claims.sub)) return
   return { sessionId: claims.jti, userId: claims.sub }
 }

@@ -21,7 +21,7 @@ if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env
 npm.cmd run seed --prefix backend
 ```
 
-The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. For a future Atlas connection, set `MONGODB_URI` there and use the `bodima` database. The frontend uses `http://localhost:5000` by default and accepts `VITE_API_BASE_URL` for a different API base URL.
+The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. Set `MONGODB_URI` for the target MongoDB instance. The frontend uses `http://localhost:5000` by default and accepts `VITE_API_BASE_URL` at build time. With `NODE_ENV=production`, set `APP_ORIGINS` to a comma-separated list of exact HTTPS frontend origins, without paths or trailing slashes. Serve the frontend and API over HTTPS on the same site for the Strict session cookie.
 
 Generate a local JWT signing secret and set `JWT_SECRET` in `backend/.env` before starting the backend.
 
@@ -68,6 +68,14 @@ npm audit --prefix backend
 
 The frontend and backend each produce a `dist/` directory. Run the compiled backend with `npm start --prefix backend`.
 
+For the full isolated regression, stop Vite on port 5173, keep local MongoDB running on port 27017 and install Chrome. After both builds, run the following from the repository root. The suite creates and removes its own database and upload directory. Set `PHASE9_CHROME` to override the browser path.
+
+```powershell
+Push-Location backend
+try { node test/phase-9.mjs --isolated --phase-10 --phase-12 --browser }
+finally { Pop-Location }
+```
+
 ## Project layout
 
 - `frontend/` contains React, Vite, TypeScript, and Tailwind CSS.
@@ -80,3 +88,4 @@ The frontend and backend each produce a `dist/` directory. Run the compiled back
 - See the [Phase 8 tenant dashboard reference](docs/phase-8.md) for profile and favorites endpoints, MongoDB changes, verification, and manual testing.
 - See the [Phase 9 booking and inquiry reference](docs/phase-9.md) for request rules, endpoints, and test instructions.
 - See the [Phase 10 notifications and communication reference](docs/phase-10.md) for delivery recovery, message privacy, endpoints, and test instructions.
+- See the [Phase 12 verification report](docs/phase-12.md) for CI, security checks, local benchmarks, backup verification, cleanup and production prerequisites.
