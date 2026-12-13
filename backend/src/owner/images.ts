@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, unlink } from 'node:fs/promises'
+import { access, constants, mkdir, open, stat, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import type { RequestHandler, Response } from 'express'
 import multer from 'multer'
@@ -15,6 +15,14 @@ let activeUploads = 0
 
 function uploadDirectory() {
   return path.resolve(process.env.PROPERTY_UPLOAD_DIR || 'uploads/properties')
+}
+
+export async function checkUploadStorage() {
+  const dir = process.env.PROPERTY_UPLOAD_DIR
+  if (!dir || !path.isAbsolute(dir) || !(await stat(dir)).isDirectory()) {
+    throw new Error('An existing absolute upload directory is required.')
+  }
+  await access(dir, constants.R_OK | constants.W_OK | constants.X_OK)
 }
 
 const multipartImages = multer({
@@ -70,7 +78,8 @@ export async function removeImages(names: readonly string[]) {
 
 export async function saveImages(files: Express.Multer.File[]) {
   if (!files.length) return []
-  await mkdir(uploadDirectory(), { recursive: true, mode: 0o700 })
+  if (process.env.NODE_ENV === 'production') await checkUploadStorage()
+  else await mkdir(uploadDirectory(), { recursive: true, mode: 0o700 })
 
   const names: string[] = []
   try {

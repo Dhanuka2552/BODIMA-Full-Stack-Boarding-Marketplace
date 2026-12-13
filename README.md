@@ -21,7 +21,7 @@ if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env
 npm.cmd run seed --prefix backend
 ```
 
-The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. Set `MONGODB_URI` for the target MongoDB instance. The frontend uses `http://localhost:5000` by default and accepts `VITE_API_BASE_URL` at build time. With `NODE_ENV=production`, set `APP_ORIGINS` to a comma-separated list of exact HTTPS frontend origins, without paths or trailing slashes. Serve the frontend and API over HTTPS on the same site for the Strict session cookie.
+The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. The development frontend uses `http://localhost:5000`. Production builds default to same-origin API requests. Use `VITE_API_BASE_URL=/` to override an existing local value for release builds. See the [Phase 13 runbook](docs/phase-13.md) for the Atlas, storage, loopback proxy and exact HTTPS origin requirements. Never publish local databases, uploads or an existing development build directory.
 
 Generate a local JWT signing secret and set `JWT_SECRET` in `backend/.env` before starting the backend.
 

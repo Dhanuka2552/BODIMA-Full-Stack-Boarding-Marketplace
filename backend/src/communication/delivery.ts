@@ -43,16 +43,19 @@ export async function deliverQueuedNotifications() {
 }
 
 export function startNotificationDelivery() {
-  let running = false
-  async function tick() {
+  let running: Promise<void> | undefined
+  function tick() {
     if (running) return
-    running = true
-    try {
-      if (!await deliverQueuedNotifications()) console.warn('Some notifications could not be delivered. They will be retried.')
-    } finally {
-      running = false
-    }
+    running = deliverQueuedNotifications().then(ok => {
+      if (!ok) console.warn('Some notifications could not be delivered. They will be retried.')
+    }).catch(() => {
+      console.warn('Notification delivery unavailable. Retrying.')
+    }).finally(() => { running = undefined })
   }
-  void tick()
-  setInterval(() => void tick(), 3000).unref()
+  tick()
+  const timer = setInterval(tick, 3000).unref()
+  return async () => {
+    clearInterval(timer)
+    await running
+  }
 }

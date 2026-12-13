@@ -5,7 +5,7 @@ import { Property, publicVisibility } from './property.js'
 import { parsePropertySearch, publicFields } from './public-search.js'
 import { createAuthRouter } from './auth/router.js'
 import { HttpError } from './http-error.js'
-import { sendImage } from './owner/images.js'
+import { checkUploadStorage, sendImage } from './owner/images.js'
 import { applicationOrigins } from './security.js'
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
@@ -40,6 +40,20 @@ export function createApp() {
   const allowedOrigins = applicationOrigins(production, process.env.APP_ORIGINS)
   const app = express()
   app.disable('x-powered-by')
+  if (production && process.env.TRUST_PROXY === 'loopback') {
+    app.set('trust proxy', 'loopback')
+    app.use((request, response, next) => {
+      const started = Date.now()
+      response.once('finish', () => {
+        const durationMs = Date.now() - started
+        if (response.statusCode === 429 || response.statusCode >= 500 || durationMs >= 2000) {
+          console.warn(JSON.stringify({ event: 'api_response', status: response.statusCode, durationMs }))
+        }
+      })
+      if (!request.secure) return next(new HttpError(403, 'HTTPS required.'))
+      next()
+    })
+  }
   app.use((request, response, next) => {
     response.set({
       'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -72,6 +86,19 @@ export function createApp() {
       service: 'bodima-api',
       database: ready ? 'connected' : 'disconnected',
     })
+  })
+
+  app.get('/api/ready', async (_request, response) => {
+    response.set('Cache-Control', 'no-store')
+    try {
+      const db = mongoose.connection.db
+      if (!db || mongoose.connection.readyState !== 1) throw new Error()
+      if (production) await checkUploadStorage()
+      await db.command({ ping: 1 }, { timeoutMS: 3000 })
+      response.json({ status: 'ready' })
+    } catch {
+      response.status(503).json({ status: 'unavailable' })
+    }
   })
 
   app.get('/api/properties', async (request, response) => {

@@ -1,0 +1,175 @@
+# Phase 13 — Production deployment preparation
+
+**Development paused on 13 December 2026.** The deployment preparation is saved on [feature/production-deployment](https://github.com/Dhanuka2552/Bodima/tree/feature/production-deployment). The next decision is whether to authorize private staging. No cloud infrastructure, public DNS, public listener, subscription, deployment or data migration was created. The proposed cloud environments start empty. Never copy local MongoDB databases, accounts, user photos, verification directories, environment files or recovery bundles to either host.
+
+## Resume Phase 13
+
+1. On the development machine, open PowerShell and check the checkpoint without discarding any work. Stop if the first status shows edits or if the two commit IDs differ. Inspect any divergence before switching or updating branches.
+
+```powershell
+Set-Location D:\BODIMA
+git status --short --branch
+git fetch origin
+git rev-parse feature/production-deployment origin/feature/production-deployment
+git switch feature/production-deployment
+git log -1 --format="%H %s"
+git status --short --branch
+git stash list
+```
+
+2. Expect the checkpoint subject `feat: prepare phase 13 production deployment infrastructure`. Keep the Dark Cinematic stash untouched. Read this runbook and inspect the changes with `git diff --stat develop...HEAD`. Do not merge into develop or main as part of resuming.
+3. The clean release builder, same-origin API, startup guards, storage checks, Caddy templates, systemd services, monitor and isolated HTTPS suite are complete locally. Both builds and both lint commands passed again at the pause checkpoint. The earlier Phase 13 regression, audit and HTTPS results are listed below. The checkpoint push does not establish hosted Phase 13 CI coverage.
+4. Verify Node 24, local MongoDB, Chrome and Caddy availability. On a fresh checkout install locked dependencies. Repeat the checks in **Local verification and release assembly** before preparing a new release. The temporary Caddy executable and generated release directory are excluded from Git. On Windows use a trusted Caddy installation and set `$env:CADDY_BIN` to its executable if it is outside PATH.
+5. Recheck provider terms, actual free capacity, region, hostname ownership, independent encrypted backups and who will receive alerts. Obtain explicit approval before creating any private staging resources. Use only disposable synthetic data. Linux service operation, ARM dependencies, Atlas, disk remounts, browser sessions over staging TLS and recovery must be verified before a separate production decision.
+
+## Release baseline
+
+Before branching, local and remote develop matched `9b37fb8d0167b492814f1b720156908dcf1d8a68` with a clean tree. [PR #10](https://github.com/Dhanuka2552/Bodima/pull/10) merged `f5f030c37e8e225c718900ab5048ed2fb7ca8191` into develop. GitHub reported success for [the feature PR](https://github.com/Dhanuka2552/Bodima/actions/runs/49093533059), [the develop push](https://github.com/Dhanuka2552/Bodima/actions/runs/49093723511) and [the updated develop PR](https://github.com/Dhanuka2552/Bodima/actions/runs/49093727159). [PR #9](https://github.com/Dhanuka2552/Bodima/pull/9) remained open. Remote main was still `b7af8d3`, local main `71d5470`, and the Dark Cinematic stash `de9f494` remained intact. Those hosted results cover Phase 12.
+
+[Phase 12](phase-12.md) verified a Windows user-protected AES-GCM backup by isolated restore of five databases, 393 documents, 132 indexes and 27 files. Only three confirmed automated databases (308 documents), two generated images and their empty directories were retired. The remaining original and manual databases, 60 indexes, 85 documents and 25 files matched the private manifest. Keep the archive, Windows profile and verification copies private. The full five-database comparison intentionally cannot match the post-cleanup inventory.
+
+The previously reproduced image error was a cancelled transfer. Express reported ECONNABORTED when the response or socket had already closed. Only confirmed disconnects are suppressed. Genuine I/O failures and missing images still propagate. The original untraced request cannot be identified conclusively. The owner's 15/15 manual report remains separate from the zero bookings in the retained manual snapshot. Fresh browser tests independently verified accepted and cancelled bookings in MongoDB. The earlier manual environment history remains uncertain.
+
+## Recommended architecture and cost
+
+Use a single Linux VM per environment, one Caddy instance and one Node 24 process per VM. One same-origin site serves the Vite assets and forwards /api unchanged. The only public entry point after future approval is Caddy. Atlas hosts only application documents and indexes. The private volume holds re-encoded WebP images outside the web root. The API verifies visibility and ownership on every photo request. No direct static upload route or public bucket is needed.
+
+```text
+Production client -> HTTPS app.<owned-domain> -> Caddy -> frontend/dist
+                                                      -> /api -> 127.0.0.1:5000
+                                                                  |-- TLS -> Atlas production
+                                                                  |-- private mounted volume
+Staging tester -> SSH tunnel -> https://localhost:8443 -> Caddy -> 127.0.0.1:5001
+                                                                  |-- TLS -> Atlas staging
+                                                                  |-- separate mounted volume
+```
+
+**Target USD 0/month for a small pilot**, conditional on actual region availability, staying inside all allowances and existing DNS, operator time and independent encrypted backup storage. No trial credits are counted. A domain purchase, renewal, tax, off-site storage, extra IPs, paid support and monitoring are outside this estimate. Inspect the final provider cost summary before any provisioning. Stop if a charge or upgrade is required. Set usage alerts and do not treat alerts as hard spending caps.
+
+| Option | Published allowances and practical trade-offs |
+| --- | --- |
+| [Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | Home-region A1 Flex allowance of 1,500 OCPU-hours and 9,000 GB-hours per month, 200 GB combined boot and block storage, five volume backups. Two 1 OCPU / 4 GB Arm VMs for 744 hours consume 1,488 OCPU-hours and 5,952 GB-hours. Two 50 GB boot disks and two 50 GB data disks exhaust 200 GB. Verify existing usage first. Capacity can be unavailable. Seven-day low-utilization criteria allow reclamation. No request-based sleep while running, but a reclaimed VM requires recovery. |
+| [Oracle terms](https://www.oracle.com/cloud/free/faq/) and [egress](https://www.oracle.com/cloud/networking/virtual-cloud-network/pricing/) | Card verification may be required. Always Free has no SLA. Public internet egress includes the first 10 TB/month. Paid accounts can incur charges outside quotas. Confirm IP, backup and regional pricing in the console. Use no paid load balancer, NAT gateway or upgrade. |
+| [MongoDB Atlas Free](https://www.mongodb.com/pricing) and [limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) | USD 0, one free cluster per project. Use separate projects if eligible. 0.5 GB including indexes, 500 connections, 100 operations/s, rolling seven-day limits of 10 GB in and 10 GB out. Zero connections for 30 days can pause the cluster. Throttling and shared capacity can delay requests. Do not depend on private-preview backups. Do not select a paid tier automatically. |
+| [Cloudflare Pages Free](https://developers.cloudflare.com/pages/platform/limits/) | [Static requests](https://developers.cloudflare.com/pages/functions/pricing/) are free and unlimited, 500 builds/month, 20,000 files and 25 MiB/file. Good for Vite alone. A separate API domain requires extra proxy or cookie work. Pages is not the persistent Node process or upload volume. |
+| [Render Free](https://render.com/docs/free) | 750 instance hours per workspace/month. Sleeps after 15 minutes without inbound traffic, with roughly one minute to wake. This exceeds the current 10-second account request timeout. The filesystem is ephemeral and free services cannot attach persistent disks. Builds and bandwidth are metered. Unsuitable for this upload implementation and background delivery. |
+| [Cloudflare R2 Standard](https://developers.cloudflare.com/r2/pricing/) | Free monthly allowance of 10 GB-month, one million Class A and ten million Class B requests. Excess storage and operations are billable. A private object adapter, authorization, cleanup and independent recovery tests would be required. No R2 code or account is enabled. |
+| [DigitalOcean Droplet](https://www.digitalocean.com/pricing/droplets) plus [volume](https://docs.digitalocean.com/products/volumes/details/pricing/) | Paid fallback only. One 2 GiB / 1 vCPU VM with 50 GiB SSD and 2,000 GiB transfer is USD 12/month. A separate 10 GiB volume at USD 0.10/GiB adds USD 1. USD 13/month per host or USD 26 for two before extras. Requires separate approval. |
+
+Prices and quotas were checked against provider documentation on the preparation date. The zero-cost option fits a pilot with tolerable interruptions. No uptime, regional capacity or card eligibility has been confirmed for this account. Do not use the free design for a promised production SLA.
+
+## Local verification and release assembly
+
+Run in a clean trusted checkout with Node 24, npm, local MongoDB, Chrome and [Caddy](https://github.com/caddyserver/caddy/releases). Keep the original applications off the test ports 5173 and 8443. Commands assume a POSIX shell. On Windows use npm.cmd and the ESLint .cmd shim.
+
+```sh
+npm ci --prefix backend
+npm ci --prefix frontend
+npm run build --prefix backend
+npm run build --prefix frontend
+npm run lint --prefix frontend
+frontend/node_modules/.bin/eslint --config frontend/eslint.config.js backend/src
+npm audit --prefix backend
+npm audit --prefix frontend
+(cd backend && PHASE9_CHROME=/usr/bin/google-chrome node test/phase-9.mjs --isolated --phase-10 --phase-12 --browser)
+(cd backend && CADDY_BIN=/usr/bin/caddy node test/phase-13.mjs)
+node backend/deploy/build-release.mjs
+```
+
+Each test uses a unique local fixture database and generated upload path and removes only its own fixtures. The proxy test uses production Express middleware, a local synthetic MongoDB connection, a temporary private CA and an explicit test client trust anchor. It does not disable certificate verification or install a system CA. Production configuration parsing is tested separately without contacting Atlas.
+
+The release builder emits a **new** directory under the ignored backend/dist tree. It runs TypeScript and Vite in fresh output paths with a restricted child environment and the same-origin API setting. It checks public asset names and the development endpoint. Inspect the exact printed folder, generate a release SHA-256 file list and verify it again after any later transfer. Only that folder plus the reviewed deployment templates are eligible. Never ship the parent dist directory, repository root, developer node_modules, .env files, backup manifests or local upload directories. Install runtime packages on the target architecture. No automated deployment workflow is enabled.
+
+## Configuration contract
+
+| Setting | Private staging | Production |
+| --- | --- | --- |
+| Backend template | [staging](../backend/deploy/staging.env.example) | [production](../backend/deploy/production.env.example) |
+| Proxy template | [Caddyfile.staging](../backend/deploy/Caddyfile.staging) | [Caddyfile.production](../backend/deploy/Caddyfile.production) |
+| NODE_ENV / DEPLOYMENT_ENV | production / staging | production / production |
+| HOST / PORT / TRUST_PROXY | 127.0.0.1 / 5001 / loopback | 127.0.0.1 / 5000 / loopback |
+| APP_ORIGINS | https://localhost:8443 | One exact HTTPS origin matching the chosen production hostname |
+| Database path in MONGODB_URI | /bodima_staging | /bodima_production |
+| PROPERTY_UPLOAD_DIR | /srv/bodima-data/staging/uploads | /srv/bodima-data/production/uploads |
+| VITE_API_BASE_URL | / | / |
+
+- Keep development at localhost ports 5173 and 5000 with database bodima. The production profile requires the Atlas SRV scheme, a mongodb.net host, percent-encoded credentials and the exact database path. Allowed URI parameters are retryWrites=true, w=majority, authSource=admin and appName. TLS is forced and the pool is capped at 10 per server. Never use an insecure TLS override. Allow only the VM's stable egress address on the [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/). No global allowlist. Grant an independent user readWrite only on its target database. Verify index creation privileges before accepting traffic.
+- Generate a fresh 32-byte cryptographically random hex JWT secret for each environment using a secret manager. Keep it and the database URI in a root-owned mode 0600 environment file outside the release or inject through a managed secret mechanism. Empty, malformed or short secrets fail startup. The production guard rejects obvious repeating patterns. It cannot prove entropy. Rotate by installing a new secret and restarting, which invalidates old signatures. No secrets belong in VITE variables, process arguments, source, tickets or logs.
+- Use the identical public origin for browser and API. Retain host-only Secure, HttpOnly, SameSite=Strict cookies at /api/auth, eight-hour sessions, exact allowed origins and the mutation CSRF marker. Never combine staging and production origins. A separate pages.dev and onrender.com pairing breaks the same-site assumption. Staging should use an isolated browser profile because cookies are shared across ports.
+- [Express](https://expressjs.com/en/guide/behind-proxies.html) trusts only loopback in this profile. [Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) is the sole trusted ingress, discards untrusted forwarded identity by default and strips Forwarded. Do not let other tenants run code on the same host. Do not place a CDN or additional proxy in front without revisiting IP trust. Keep 5000, 5001, 2019, 8443 and database ports off the public network. Keep staging bound to loopback.
+- Limits include 10 failed logins and eight registrations per IP per 15 minutes, 40 property or booking mutations per respective owner or account limiter per 15 minutes and 20 messages per minute per configured limiter. Counters reset on restart. Add a shared rate store or trustworthy edge limits before horizontal scaling. Caddy caps request bodies at 26 MiB. Express validates up to six images of 4 MiB each and re-encodes them privately.
+
+## Future deployment sequence — approval required
+
+1. **Approve private staging first.** Confirm cloud account terms, home region availability, zero-cost estimate, owner-controlled hostname, jurisdiction, ownership of keys and acceptable downtime. Require MFA for operators. Choose the closest mutually available VM and Atlas regions by measured latency from Sri Lanka. Never silently substitute paid capacity.
+2. **Prepare the host.** Use a patched Linux VM with systemd, Node 24 at /usr/bin/node and Caddy 2.11 or compatible. Verify arm64 compatibility of bcrypt and sharp on the actual target. Keep the firewall closed to the public. Restrict key-only SSH to the operator network. Create the matching non-login user and group bodima-staging or bodima-production. Use separate VMs and service identities. Retain Caddy state on durable storage and restrict its administrative interface to trusted local operators.
+3. **Mount storage.** Attach the correct private block volume, mount by verified UUID at /srv/bodima-data and verify it with findmnt. Do not format any disk containing data. Configure persistent mounting and preserve the volume on instance replacement. Create the environment's uploads directory with mode 0700 and the API service user as owner. [The systemd unit](../backend/deploy/bodima@.service) requires a mount and confines application writes to that directory and private temporary storage. A writable path alone cannot prove persistence. Verify restart, reboot, remount and recovery using synthetic data.
+4. **Prepare fresh Atlas projects.** Use synthetic staging data only. Create distinct database credentials, network allowlists and secrets. Place the chosen template under /etc/bodima/staging.env or /etc/bodima/production.env with real values supplied privately. The unit pins deployment identity, production mode and upload location by instance. Use a controlled one-time provisioning session for any future administrator. Never copy a local password, account or session or run the local demo seed against production.
+5. **Install a verified release.** Place only the reviewed release folder under /opt/bodima/ENV/releases/RELEASE_ID. As an unprivileged builder run `npm ci --omit=dev` inside its backend folder and confirm the target native packages load. Make the release read-only to the API account. Give Caddy read access to frontend/dist only. Point /opt/bodima/ENV/current to the verified release via atomic symlink replacement. Keep the prior release for rollback.
+6. **Configure Caddy.** Place the selected Caddyfile as /etc/caddy/Caddyfile and [site.caddy](../backend/deploy/site.caddy) beside it. Remove test-only STAGING_WEB_ROOT and STAGING_API_PORT overrides. Verify `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`. Staging uses an internal certificate with automatic trust installation disabled. Its admin endpoint is disabled, so use a controlled service restart rather than reload. Connect over `ssh -N -L 127.0.0.1:8443:127.0.0.1:8443 operator@staging-host`. Verify the CA fingerprint over a trusted channel and import only the public staging CA into a disposable test profile. Never transfer the CA private key. Browse https://localhost:8443 with the tunnel active.
+7. **Install services.** Copy bodima@.service, bodima-ready@.service and bodima-ready@.timer from backend/deploy to /etc/systemd/system. Run systemd-analyze verify on the units, then systemctl daemon-reload. Start the staging API and Caddy on the private host. Record only the public staging CA certificate at /etc/bodima/staging-ca.crt, readable by the monitor. Configure /etc/bodima/staging-monitor.env with CHECK_ORIGIN=https://localhost:8443 and CHECK_CA_FILE=/etc/bodima/staging-ca.crt on separate lines. The production monitor uses only CHECK_ORIGIN set to the approved HTTPS origin and the system trust store. Do not give the monitor application secrets.
+8. **Verify staging.** Run `systemctl enable --now bodima@staging.service bodima-ready@staging.timer` and `systemctl start bodima-ready@staging.service`. Inspect status and journal output. Rehearse login, logout, role denial, upload and moderation, direct SPA links, private photo permissions, conflicting and adjacent bookings, messages, notifications and restore. Reboot and retest with new sessions. Resolve all failures and approve the evidence before requesting production activation.
+9. **Separate public launch decision.** Replace app.example.com in the production proxy and environment with the exact owned hostname. Review the production settings independently, including DNS, host key, firewall and TLS. After explicit launch authorization only, publish DNS A and a working AAAA if applicable, enable production units, permit TCP 80/443 to Caddy and verify redirects, certificate renewal and HSTS. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https) supports automated certificates. [Let's Encrypt](https://letsencrypt.org/about/) issues free certificates. Keep a tested recovery path before advertising long-lived HSTS. Verify public readiness from outside the VM. The production hostname is still undecided.
+
+### Monitoring and operations
+
+- /api/health reports the database connection state. /api/ready returns 200 for a connected database, a successful bounded ping and accessible production storage, or 503 on failure. It does not guarantee free disk space, actual write throughput or notification delivery. Serve probes through HTTPS.
+- [The timer](../backend/deploy/bodima-ready@.timer) runs [the local TLS probe](../backend/deploy/check-ready.mjs) every minute. It connects to loopback with the requested certificate hostname and reports a nonzero exit on TLS, status or body failure. It cannot detect an external routing failure or a powered-off VM. Configure independent uptime alerts before launch.
+- Keep journald retention bounded. Investigate repeated 429 or 5xx responses, responses longer than two seconds, outbox retry warnings, service restarts and failed timer runs. Alert on two consecutive readiness failures, disk usage above 80%, Atlas usage above 75% of quota, backup failures and expiring certificates. These thresholds are proposed operator policy. External alerts are not connected.
+- Production API logs include status and duration for slow, throttled or failed responses. Never enable unrestricted header, cookie, body or query logging. Restrict proxy and OS error logs and review redaction and retention. The outbox polls four collections every three seconds even while idle. Measure ongoing Atlas transfer, poll traffic and connection usage. Shut down with SIGTERM and allow 40 seconds for service stop.
+- Remaining issues include account existence disclosure on duplicate registration, process-local rate budgets, single-host failure, non-shared files, free-tier throttling, the privacy of historical records and small local load samples. Agree on registration privacy, retention, account recovery, abuse response and recovery targets before accepting personal data.
+
+## Backup and rollback runbook
+
+1. Agree on retention, a recovery point and a recovery deadline. Proposed baseline is nightly and before each release, seven daily and four weekly copies. Confirm an independently funded or pre-existing encrypted destination with enough space. Provider volume snapshots alone do not capture Atlas or satisfy independent backup requirements.
+2. Freeze writes and stop notification workers for the target environment. Record UTC time, namespace, release digest, counts, indexes and reference lists. Account for session TTL expiry. Use compatible [mongodump](https://www.mongodb.com/docs/database-tools/mongodump/) with credentials loaded from a protected config, restricted to the target application database, with --archive and --gzip. Encrypt the archive and coordinated upload copy on protected storage. Compression alone is insufficient. Keep recovery keys separately and avoid command-line secrets.
+3. Record SHA-256 of archives and individual files, ordered BSON digests, counts, index definitions and property references. Verify an independent encrypted copy. Use [mongorestore](https://www.mongodb.com/docs/database-tools/mongorestore/) on a separate empty instance with unique target namespaces and separate upload directories. Never target an active database. Compare hashes and indexes, account for TTL changes, exercise image reads, role protection and booking uniqueness. Check for pending notification events before enabling any worker. Record the time and outcome.
+4. On a failed release, stop writes, retain the failed state and switch the current link and proxy configuration back to the last verified compatible release. Restart the API and verify readiness, authentication, existing file access, booking history and message privacy. This phase adds no schema migration. Do not overwrite current data for an application-only rollback.
+5. For actual data loss, freeze writers, preserve new records and obtain recovery authorization. Restore off-line first, reconcile subsequent writes and switch the verified database and matching files together. Invalidate restored sessions and rotate credentials before reopening. Resume workers only after reconciliation. The old Windows Phase 12 local backup is not a production migration source.
+
+## Local test evidence and outstanding gates
+
+| Check | Result |
+| --- | --- |
+| Frontend and backend production builds, both lint commands, both npm audits | Passed. Zero known audit findings. Fresh release assembly also passed. |
+| Full isolated Phases 1–12 | Passed in Chrome 159 and Edge 159. Includes authentication, roles, JWT expiration, CSRF, uploads, owner moderation, search, booking races, outbox recovery, private messaging, notification polling, six viewport widths, keyboard and reduced motion. |
+| Local production-mode safeguards | Invalid secret, host, proxy, origin, storage and database startup cases rejected. Cross-environment database selection and insecure URI options rejected. |
+| Caddy 2.11.9 | Both configs adapted. Only the private loopback staging config ran. Verified TLS with the temporary CA, SPA and asset handling, CSP, API routing, allowed and denied origins, login/logout cookie attributes and session revocation. |
+| Readiness and persistence | HTTPS monitor passed normally and failed with missing storage. Private WebP content matched after an API listener restart. The eleventh failed login was throttled even with varying forwarded addresses. Expected 429 and 503 responses were logged. |
+| Local lab timings | Chrome FCP 156 ms, LCP 456 ms. Edge FCP 180 ms, LCP 688 ms. Both CLS about 0.00084 and no observed long tasks. These are isolated samples without production traffic. |
+
+The HTTPS smoke test used a Node TLS client and synthetic data. The browser suites used the existing isolated preview harness. Real browser cookies behind public TLS, deployed Atlas connectivity and native Linux Arm dependencies still need staging evidence. No Linux systemd execution, real mounted-volume reboot, DNS change, public certificate issuance, off-host alert delivery, production restore, capacity benchmark or production traffic test occurred. Docker was not running and is not required for this native deployment. Firefox, Safari, physical iOS and Android devices, assistive technology, high-latency links and full accessibility compliance remain unverified.
+
+**Stop here.** Explicitly authorize a private staging environment only after agreeing on free-tier availability, region, hostname, backup destination and operations ownership. Public production launch and any existing-data migration require independent decisions.
+
+## සිංහල සාරාංශය
+
+### වැඩ නතර කළ ස්ථානය සහ නැවත ආරම්භ කිරීම
+
+2026 දෙසැම්බර් 13 දින 13 වන අදියරේ දේශීය සූදානම් කිරීම අවසන් කර වැඩ තාවකාලිකව නතර කළෙමු. වෙනස්කම් GitHub හි `feature/production-deployment` ශාඛාවේ සුරැකේ. වැඩ නතර කිරීමට පෙර ඉදිරිපස සහ පසුපස යෙදුම් නැවත ගොඩනැගූ අතර කේත පරීක්ෂණ දෙකම සමත් විය. සජීවී සේවාවක් ආරම්භ කර නැත.
+
+නැවත වැඩ ආරම්භ කරන විට ඉහත **Resume Phase 13** කොටසේ PowerShell විධාන අනුගමනය කරන්න. මුලින්ම සුරැකී නැති වෙනස්කම් තිබේදැයි බලන්න. දේශීය ශාඛාවේ සහ GitHub ශාඛාවේ අවසන් commit අංක දෙක සමාන බව තහවුරු කරන්න. වෙනසක් තිබේ නම් දත්ත ඉවත් නොකර හේතුව සොයා බලන්න. Dark Cinematic උපස්ථය එලෙසම තබන්න.
+
+මීළඟ තීරණය වන්නේ පෞද්ගලික පරීක්ෂණ පරිසරයක් සකස් කිරීමට අවසර දීමයි. නොමිලේ ලැබෙන සම්පත්, කලාපය, වසම් නාමය, උපස්ථ ගබඩාව සහ අනතුරු ඇඟවීම් භාරගන්නා පුද්ගලයා නැවත තහවුරු කරන්න. අනුමැතියෙන් පසු කෘත්‍රිම දත්ත පමණක් භාවිත කරන්න. සජීවී සේවාව විවෘත කිරීම සහ පවතින දත්ත මාරු කිරීම සඳහා වෙන වෙනම තීරණ අවශ්‍ය වේ.
+
+### 12 වන අදියර සහ දත්ත ආරක්ෂාව
+
+12 වන අදියරේ වෙනස්කම් PR #10 මගින් develop ශාඛාවට එක් කළ බවත් GitHub Actions පරීක්ෂණ තුනම සාර්ථක වූ බවත් නැවත තහවුරු කළෙමු. PR #9 තවම විවෘතව ඇත. main ශාඛාව සහ Dark Cinematic උපස්ථය වෙනස් කර නැත. මුල් දත්ත සමුදාය සහ අතින් පරීක්ෂා කිරීමට භාවිත කළ දත්ත සමුදාය පෞද්ගලික උපස්ථ ලැයිස්තුව සමඟ සැසඳිණි. පෙර ඉවත් කළ තාවකාලික දත්ත සමුදා තුන නැවත නිර්මාණය කර නොමැත.
+
+හිමිකරු අතින් පරීක්ෂා කළ කාණ්ඩ 15 ම සමත් බව තහවුරු කළද එම පරීක්ෂණ දත්ත සමුදායේ වෙන්කිරීම් වාර්තා නොතිබුණි. එදා ඉල්ලීම් යොමු කළ පරිසරය නිශ්චිතව තහවුරු කළ නොහැක. වෙනම ස්වයංක්‍රීය පරීක්ෂණවලදී පිළිගත් සහ අවලංගු කළ වෙන්කිරීම් සුරැකෙන බව තහවුරු විය. ඡායාරූප බාගැනීම අවලංගු කරන විට ඇති වූ දෝෂය සඳහා පෙර යෙදූ නිවැරදි කිරීමද නැවත පරීක්ෂා කළෙමු.
+
+### යෝජිත සේවා සහ වියදම
+
+කුඩා අත්හදා බැලීමක් සඳහා Oracle Cloud Always Free සේවාවේ Linux පරිගණකයක්, Caddy, Node.js 24 සහ MongoDB Atlas Free යෝජනා කෙරේ. පරීක්ෂණ සහ සජීවී පරිසර සඳහා වෙන වෙනම පරිගණක, දත්ත සමුදා, රහස් අගයන් සහ ගොනු ගබඩා භාවිත කළ යුතුය. සාමාන්‍ය භාවිතයේදී එකම HTTPS ලිපිනයෙන් වෙබ් අඩවිය සහ API සේවාව ලබාදෙන නිසා පිවිසුම් කුකී සඳහා දැනට ඇති ආරක්ෂක සීමා පවත්වාගත හැක.
+
+සේවා සපයන්නාගේ කලාපයේ ඉඩ තිබේ නම්, නොමිලේ දෙන සීමා ඉක්මවා නොයන්නේ නම් සහ දැනටමත් වසම් නාමයක් හා වෙනම උපස්ථ ගබඩාවක් තිබේ නම් මූලික මාසික වියදම ඇමෙරිකානු ඩොලර් 0 ක් විය හැක. එය සහතික කළ මිලක් නොවේ. Oracle ගිණුම තහවුරු කිරීමට කාඩ්පතක් අවශ්‍ය විය හැක. භාවිතය අඩු පරිගණක නැවත ලබාගැනීමට සේවා සපයන්නාට හැකියාව ඇති අතර අඛණ්ඩ සේවා සහතිකයක් නැත. පරිගණක දෙකට යෝජිත ගබඩා ප්‍රමාණය නොමිලේ ලැබෙන 200 GB සීමාව සම්පූර්ණයෙන්ම භාවිත කරයි.
+
+Atlas Free හි දත්ත හා දර්ශක සඳහා එක් පොකුරකට 0.5 GB සීමාවක් ඇත. ඡායාරූප වෙනම ස්ථිර ගබඩාවක තැබිය යුතුය. Render Free නැවත ආරම්භ කිරීමේදී දේශීය ගොනු අහිමි විය හැකි අතර නිෂ්ක්‍රීය කාලයකින් පසු පළමු ඉල්ලීමට ප්‍රමාදයක් ඇති වේ. එම නිසා දැනට පවතින ඡායාරූප හා දැනුම්දීම් ක්‍රමයට එය තෝරාගෙන නැත. ගාස්තුවක් ඇති වුවහොත් අනුමැතිය නොමැතිව ඉදිරියට නොයන්න.
+
+### පරීක්ෂණ, උපස්ථ සහ ඉදිරි පියවර
+
+ඉදිරිපස හා පසුපස යෙදුම් සාර්ථකව ගොඩනැගුණු අතර කේත පරීක්ෂණ සහ npm විගණන සමත් විය. Chrome සහ Edge මත භූමිකා අනුව ප්‍රවේශය, ඡායාරූප, ගැටෙන වෙන්කිරීම්, පණිවිඩ, දැනුම්දීම් සහ විවිධ තිර පළල පරීක්ෂා කරන ලදී. දේශීය HTTPS පරීක්ෂණයේදී අනවසර මූලාශ්‍ර අවහිර වීම, පිවිසුම් සැසිය අවසන් කිරීම, ගොනු ගබඩාව අක්‍රිය වූ විට අනතුරු ඇඟවීම සහ අධික පිවිසුම් උත්සාහ සීමා කිරීම තහවුරු විය. අනුමත කොළ සහ සුදු වර්ණ, Poppins අකුරු රටාව සහ සජීවී ශීර්ෂය වෙනස් කර නැත.
+
+සැබෑ Linux සේවාදායකය, Atlas සම්බන්ධතාවය, DNS, පොදු TLS සහතිකය, ජංගම උපාංග, Firefox, Safari, තිර කියවනය සහ අධික පරිශීලක බර යටතේ ක්‍රියාකාරීත්වය තවම පරීක්ෂා කළ යුතුය. සජීවී සේවයට පෙර දත්ත සහ ඡායාරූප එකම කාලයකදී සංකේතනය කර උපස්ථ ගෙන වෙනම පරිසරයක ප්‍රතිසාධනය කළ යුතුය. SHA-256 අගයන්, දර්ශක සහ ගොනු සම්බන්ධතා සැසඳීමෙන් පසුව පමණක් ප්‍රතිසාධනය පිළිගන්න. යෙදුමේ පමණක් දෝෂයක් ඇති විට දත්ත වෙනස් නොකර පෙර සාර්ථක අනුවාදයට ආපසු යන්න.
+
+මීළඟ පියවර වන්නේ කෘත්‍රිම දත්ත පමණක් භාවිත කරන පෞද්ගලික පරීක්ෂණ පරිසරයක් සඳහා අනුමැතිය ලබාගැනීමයි. කිසිදු සේවාවක් මිලදී ගෙන නැත. දේශීය ගිණුම්, රහස් අගයන් හෝ ඡායාරූප පිටතට යවා නැත. වෙබ් අඩවිය මහජනතාවට විවෘත කර නැත.
