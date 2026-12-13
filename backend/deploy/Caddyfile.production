@@ -1,0 +1,17 @@
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 2m
+		}
+	}
+}
+
+import site.caddy
+
+# Replace the reserved hostname and match APP_ORIGINS before activation.
+app.example.com {
+	header Strict-Transport-Security "max-age=31536000"
+	import bodima /opt/bodima/production/current/frontend/dist 5000
+}

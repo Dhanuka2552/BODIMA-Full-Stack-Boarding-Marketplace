@@ -1,0 +1,15 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+import site.caddy
+
+https://localhost:8443 {
+	bind 127.0.0.1
+	tls internal
+	header X-Robots-Tag "noindex, nofollow"
+	import bodima "{$STAGING_WEB_ROOT:/opt/bodima/staging/current/frontend/dist}" {$STAGING_API_PORT:5001}
+}

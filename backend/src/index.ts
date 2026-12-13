@@ -1,7 +1,9 @@
 import { createApp } from './app.js'
 import { authSecret } from './auth/router.js'
 import { AuthSession, User } from './auth/user.js'
-import { connectDatabase, databaseName } from './database.js'
+import mongoose from 'mongoose'
+import { connectDatabase } from './database.js'
+import { checkUploadStorage } from './owner/images.js'
 import { Property } from './property.js'
 import { Booking, Inquiry } from './requests/models.js'
 import { startNotificationDelivery } from './communication/delivery.js'
@@ -11,6 +13,11 @@ const host = process.env.HOST || 'localhost'
 const port = Number(process.env.PORT || 5000)
 
 async function start() {
+  if (process.env.NODE_ENV && !['production', 'development', 'test'].includes(process.env.NODE_ENV)) {
+    console.error('Invalid NODE_ENV.')
+    process.exitCode = 1
+    return
+  }
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     console.error('PORT must be an integer between 1 and 65535.')
     process.exitCode = 1
@@ -25,6 +32,21 @@ async function start() {
     return
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    if (host !== '127.0.0.1' || process.env.TRUST_PROXY !== 'loopback') {
+      console.error('Production requires HOST=127.0.0.1 and TRUST_PROXY=loopback.')
+      process.exitCode = 1
+      return
+    }
+    try {
+      await checkUploadStorage()
+    } catch {
+      console.error('Production upload storage is unavailable.')
+      process.exitCode = 1
+      return
+    }
+  }
+
   let app: ReturnType<typeof createApp>
   try {
     app = createApp()
@@ -37,18 +59,37 @@ async function start() {
   try {
     await connectDatabase()
     await Promise.all([User.init(), AuthSession.init(), Property.init(), Booking.init(), Inquiry.init(), Message.init(), Notification.init()])
-    console.log('MongoDB connected to %s.', databaseName)
+    console.log('MongoDB connected and indexes initialized.')
   } catch {
     console.error('MongoDB startup failed. Check the URI, access, and index configuration.')
     process.exit(1)
   }
 
-  app.listen(port, host, (error?: Error) => {
+  const server = app.listen(port, host, (error?: Error) => {
     if (error) {
       console.error('BODIMA API could not listen on %s:%d. %s', host, port, error.message)
       process.exit(1)
     }
-    startNotificationDelivery()
+    const stopDelivery = startNotificationDelivery()
+    let stopping = false
+    function shutdown() {
+      if (stopping) return
+      stopping = true
+      const timer = setTimeout(() => process.exit(1), 30000)
+      timer.unref()
+      server.close(async () => {
+        try {
+          await stopDelivery()
+          await mongoose.disconnect()
+          console.log('API stopped.')
+        } catch {
+          console.error('API shutdown failed.')
+          process.exitCode = 1
+        }
+      })
+    }
+    process.once('SIGTERM', shutdown)
+    process.once('SIGINT', shutdown)
     console.log('BODIMA API listening on %s:%d', host, port)
   })
 }

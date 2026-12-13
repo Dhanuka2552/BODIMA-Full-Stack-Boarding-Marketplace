@@ -6,7 +6,7 @@ export function applicationOrigins(production: boolean, configured?: string): Se
   const origins = (configured ?? '').split(',').map(value => value.trim())
   for (const origin of origins) {
     const url = URL.parse(origin)
-    if (!url || url.origin !== origin || !['https:', 'http:'].includes(url.protocol)
+    if (!url || url.origin !== origin || url.hostname.includes('*') || !['https:', 'http:'].includes(url.protocol)
       || (production && url.protocol !== 'https:')) {
       throw new Error('APP_ORIGINS must contain comma-separated exact web origins (HTTPS in production).')
     }

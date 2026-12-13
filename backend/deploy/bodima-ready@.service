@@ -1,0 +1,14 @@
+[Unit]
+Description=Verify BODIMA %i HTTPS and storage readiness
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+EnvironmentFile=/etc/bodima/%i-monitor.env
+ExecStart=/usr/bin/node /opt/bodima/%i/current/backend/check-ready.mjs
+TimeoutStartSec=15

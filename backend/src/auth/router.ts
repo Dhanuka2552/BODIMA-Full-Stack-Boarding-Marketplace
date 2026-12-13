@@ -22,7 +22,8 @@ const dummyHash = hashPassword(randomUUID())
 
 export function authSecret() {
   const secret = process.env.JWT_SECRET
-  if (!secret || !/^[a-f0-9]{64,}$/i.test(secret)) {
+  if (!secret || !/^[a-f0-9]{64,}$/i.test(secret)
+    || (process.env.NODE_ENV === 'production' && (secret.length % 2 !== 0 || /^(.{1,16})\1+$/i.test(secret)))) {
     throw new Error('Set JWT_SECRET to at least 32 random bytes encoded as hex.')
   }
   return secret
