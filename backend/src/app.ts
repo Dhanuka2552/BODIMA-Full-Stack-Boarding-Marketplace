@@ -6,81 +6,7 @@ import { parsePropertySearch, publicFields } from './public-search.js'
 import { createAuthRouter } from './auth/router.js'
 import { HttpError } from './http-error.js'
 import { sendImage } from './owner/images.js'
-
-const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173'])
-export const app = express()
-app.disable('x-powered-by')
-app.use((request, response, next) => {
-  response.vary('Origin')
-  const origin = request.get('Origin')
-  if (origin) {
-    if (!allowedOrigins.has(origin)) return next(new HttpError(403, 'Origin is not allowed.'))
-    response.set('Access-Control-Allow-Origin', origin)
-    response.set('Access-Control-Allow-Credentials', 'true')
-    if (request.method === 'OPTIONS') {
-      response.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
-      response.set('Access-Control-Allow-Headers', 'Content-Type, X-Bodima-CSRF')
-      return response.status(204).end()
-    }
-  }
-  next()
-})
-
-app.use('/api/auth', createAuthRouter(allowedOrigins))
-
-app.get('/api/health', (_request, response) => {
-  const ready = mongoose.connection.readyState === 1
-  response.status(ready ? 200 : 503).json({
-    status: ready ? 'ok' : 'unavailable',
-    service: 'bodima-api',
-    database: ready ? 'connected' : 'disconnected',
-  })
-})
-
-app.get('/api/properties', async (request, response) => {
-  const { filter, sort, paginated, page, limit } = parsePropertySearch(request.query)
-  const properties = Property.find(filter).select(publicFields).sort(sort).maxTimeMS(5000).lean()
-  if (!paginated) {
-    response.json(await properties)
-    return
-  }
-  const [items, total] = await Promise.all([
-    properties.skip((page - 1) * limit).limit(limit),
-    Property.countDocuments(filter).maxTimeMS(5000),
-  ])
-  response.json({ items, total, page, limit, totalPages: Math.ceil(total / limit) })
-})
-
-app.get('/api/properties/amenities', async (_request, response) => {
-  const amenities = await Property.distinct('amenities', publicVisibility).maxTimeMS(5000)
-  const unique = new Map<string, string>()
-  for (const amenity of amenities.sort((a, b) => a.localeCompare(b, 'en'))) {
-    const label = amenity.trim()
-    if (label && !unique.has(label.toLowerCase())) unique.set(label.toLowerCase(), label)
-  }
-  response.json([...unique.values()])
-})
-
-app.get('/api/properties/:id', async (request, response) => {
-  const { id } = request.params
-  if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
-  const property = await Property.findOne({ _id: id, ...publicVisibility })
-    .select(`${publicFields} ownerId`)
-    .lean()
-  if (!property) throw new HttpError(404, 'Property not found.')
-  const { ownerId, ...details } = property
-  response.json({ ...details, acceptsRequests: !details.isDemo && !!ownerId })
-})
-
-app.get('/api/properties/:id/images/:filename', async (request, response) => {
-  const { id, filename } = request.params
-  if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
-  const property = await Property.exists({ _id: id, ...publicVisibility, 'images.filename': filename })
-  if (!property) throw new HttpError(404, 'Image not found.')
-  await sendImage(response, filename)
-})
-
-app.use((_request, _response, next) => next(new HttpError(404, 'Route not found.')))
+import { applicationOrigins } from './security.js'
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) return next(error)
@@ -109,4 +35,89 @@ const handleError: ErrorRequestHandler = (error: unknown, _request, response, ne
   response.status(500).json({ error: 'The request could not be completed.' })
 }
 
-app.use(handleError)
+export function createApp() {
+  const production = process.env.NODE_ENV === 'production'
+  const allowedOrigins = applicationOrigins(production, process.env.APP_ORIGINS)
+  const app = express()
+  app.disable('x-powered-by')
+  app.use((request, response, next) => {
+    response.set({
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+    })
+    if (production) response.set('Strict-Transport-Security', 'max-age=31536000')
+    response.vary('Origin')
+    const origin = request.get('Origin')
+    if (origin) {
+      if (!allowedOrigins.has(origin)) return next(new HttpError(403, 'Origin is not allowed.'))
+      response.set('Access-Control-Allow-Origin', origin)
+      response.set('Access-Control-Allow-Credentials', 'true')
+      if (request.method === 'OPTIONS') {
+        response.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+        response.set('Access-Control-Allow-Headers', 'Content-Type, X-Bodima-CSRF')
+        return response.status(204).end()
+      }
+    }
+    next()
+  })
+
+  app.use('/api/auth', createAuthRouter(allowedOrigins))
+
+  app.get('/api/health', (_request, response) => {
+    const ready = mongoose.connection.readyState === 1
+    response.status(ready ? 200 : 503).json({
+      status: ready ? 'ok' : 'unavailable',
+      service: 'bodima-api',
+      database: ready ? 'connected' : 'disconnected',
+    })
+  })
+
+  app.get('/api/properties', async (request, response) => {
+    const { filter, sort, paginated, page, limit } = parsePropertySearch(request.query)
+    const properties = Property.find(filter).select(publicFields).sort(sort).maxTimeMS(5000).lean()
+    if (!paginated) {
+      response.json(await properties)
+      return
+    }
+    const [items, total] = await Promise.all([
+      properties.skip((page - 1) * limit).limit(limit),
+      Property.countDocuments(filter).maxTimeMS(5000),
+    ])
+    response.json({ items, total, page, limit, totalPages: Math.ceil(total / limit) })
+  })
+
+  app.get('/api/properties/amenities', async (_request, response) => {
+    const amenities = await Property.distinct('amenities', publicVisibility).maxTimeMS(5000)
+    const unique = new Map<string, string>()
+    for (const amenity of amenities.sort((a, b) => a.localeCompare(b, 'en'))) {
+      const label = amenity.trim()
+      if (label && !unique.has(label.toLowerCase())) unique.set(label.toLowerCase(), label)
+    }
+    response.json([...unique.values()])
+  })
+
+  app.get('/api/properties/:id', async (request, response) => {
+    const { id } = request.params
+    if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
+    const property = await Property.findOne({ _id: id, ...publicVisibility })
+      .select(`${publicFields} ownerId`)
+      .lean()
+    if (!property) throw new HttpError(404, 'Property not found.')
+    const { ownerId, ...details } = property
+    response.json({ ...details, acceptsRequests: !details.isDemo && !!ownerId })
+  })
+
+  app.get('/api/properties/:id/images/:filename', async (request, response) => {
+    const { id, filename } = request.params
+    if (!mongoose.isObjectIdOrHexString(id)) throw new HttpError(400, 'Invalid property ID.')
+    const property = await Property.exists({ _id: id, ...publicVisibility, 'images.filename': filename })
+    if (!property) throw new HttpError(404, 'Image not found.')
+    await sendImage(response, filename)
+  })
+
+  app.use((_request, _response, next) => next(new HttpError(404, 'Route not found.')))
+  app.use(handleError)
+  return app
+}

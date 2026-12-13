@@ -180,11 +180,14 @@ export async function verifyCommunication({ api, propertyId, tenantA, tenantB, t
     await see('Tenant dashboard')
     await goto('/messages/' + id)
     await see('Browser owner response.')
+    await browser('Page.bringToFront')
+    await until(() => run(() => !document.hidden), 'foreground conversation tab')
     await send(id, ownerA, 'Message delivered while the conversation was open.')
-    await see('Message delivered while the conversation was open.')
+    await until(() => run(() => document.body.innerText.includes('Message delivered while the conversation was open.')),
+      'message polling in the foreground', 200)
     await goto(tenantBooking.href)
     await see('Show all bookings')
     await until(() => run(() => document.querySelectorAll('#my-bookings article').length === 1), 'scoped booking link')
-    console.log('PASS phase 10 Chrome: notification bell and keyboard focus, read actions and retry, two-way messaging, polling, paginated plain text, persisted history, and desktop, 390px and 320px layout')
+    console.log('PASS phase 10 browser: notification bell and keyboard focus, read actions and retry, two-way messaging, polling, paginated plain text, persisted history, and desktop, 390px and 320px layout')
   }
 }

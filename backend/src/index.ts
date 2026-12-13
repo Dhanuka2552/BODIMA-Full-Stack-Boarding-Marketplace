@@ -1,4 +1,4 @@
-import { app } from './app.js'
+import { createApp } from './app.js'
 import { authSecret } from './auth/router.js'
 import { AuthSession, User } from './auth/user.js'
 import { connectDatabase, databaseName } from './database.js'
@@ -21,6 +21,15 @@ async function start() {
     authSecret()
   } catch {
     console.error('Set JWT_SECRET to at least 32 random bytes encoded as hex.')
+    process.exitCode = 1
+    return
+  }
+
+  let app: ReturnType<typeof createApp>
+  try {
+    app = createApp()
+  } catch {
+    console.error('Set APP_ORIGINS to comma-separated exact web origins (HTTPS in production).')
     process.exitCode = 1
     return
   }
