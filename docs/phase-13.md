@@ -1,8 +1,32 @@
 # Phase 13 — Production deployment preparation
 
+## Private staging review — 17 December 2026
+
+**Blocked before provisioning.** The owner authorized private, zero-cost staging subject to verification. No authenticated OCI or Atlas account was available to this session. No new resources, secrets, tunnels, transfers, DNS changes or charges resulted. There is no live URL. The planned tunnel endpoint is `https://localhost:8443`. The public launch decision remains pending successful staging.
+
+- The clean feature checkout and fetched remote matched `a02cfd8`. Verified PR #10 parentage and all three successful GitHub runs linked below. Remote develop already contained [PR #11](https://github.com/Dhanuka2552/Bodima/pull/11) at `92c32ca`. Local develop stayed at `9b37fb8`, local and remote main at `71d5470` and `b7af8d3`, and the stash at `de9f494`. The workflow excludes direct feature pushes.
+- Rechecked the Oracle and Atlas references in the cost table. One 1 OCPU, 4 GB A1 for 744 hours uses 744 OCPU-hours and 2,976 GB-hours. A 50 GB boot disk plus 50 GB private volume uses 100 GB. USD 0/month is conditional on unused allowances, eligible networking, free M0 and existing independent encrypted backup space. No account quote was available. Compare Mumbai and Singapore in the [Atlas region list](https://www.mongodb.com/docs/atlas/reference/amazon-aws/) against the actual OCI home region before selection.
+- Resume with existing authorized access. Verify eligibility, live shape capacity, remaining quotas, M0 availability, stable outbound IP, restricted SSH source and the complete zero-charge estimate without credits. Confirm the backup destination and the operator responsible for MFA, keys, recovery and alerts. Stop for verification, payment or owner-only steps.
+- Local Windows checks passed with Node 24.13.0, both builds and lint checks, both npm audits (zero findings), and a fresh 45-file release with a local SHA-256 list. The release stayed in ignored storage. Vite warned about output outside the frontend root. The builder creates a fresh directory each time, so no deletion is needed. No live IDE diagnostics were available.
+- Isolated Chrome 159 and API regressions passed for authentication, all roles, moderation, uploads, search, favorites, history, booking races and cancellation, inquiries, messaging, notifications, CSRF and responsive layouts. The first Chrome process exited and a retry encountered the stale preview. A clean run passed after freeing port 5173. The interrupted fixtures were removed. One long task was observed in the successful local sample.
+- Caddy 2.11.9 loopback HTTPS passed with a Node client for secure sessions, CORS, CSP, routing, readiness, private image persistence across listener restart and rate limiting. Disabled administration is intentional. The storage failure and throttling probes produced expected 503 and 429 responses.
+- **No remote tests ran.** Repeat every functional and security check on staging, including browser cookies over TLS. Linux Arm dependencies, Atlas, SSH isolation, systemd, restart and reboot persistence, monitoring, independent backup, isolated restore and rollback remain unverified.
+
+### 2026 දෙසැම්බර් 17 දින තත්ත්වය
+
+නොමිලේ පෞද්ගලික පරීක්ෂණ පරිසරයක් සකස් කිරීමට කොන්දේසි සහිත අවසරය ලැබී ඇත. Oracle සහ Atlas ගිණුම්වලට මෙම සැසියෙන් පිවිසීමට නොහැකි වූ නිසා සේවාදායකයක් හෝ දත්ත සමුදායක් වෙන් කළේ නැත. ක්‍රියාත්මක වෙබ් ලිපිනයක් නැත. මෙවර වැඩ සඳහා අලුත් වියදමක් දැරුවේ නැත. මාසික ගාස්තුව ඩොලර් බිංදුවක් වන බව ගිණුම් මට්ටමින් තවම තහවුරු කර නැත.
+
+දේශීය ශාඛාව හා GitHub හි සුරැකි අනුවාදය ගැළපුණි. 12 වන අදියරේ ස්වයංක්‍රීය පරීක්ෂණ තුනම සාර්ථක බව නැවත තහවුරු කළෙමු. GitHub හි develop ශාඛාවට PR #11 මගින් පෙර වෙනස්කම් දැනටමත් එක් කර තිබුණි. මෙවර ශාඛා ඒකාබද්ධ කළේ නැත. පැරණි Dark Cinematic උපස්ථය සහ අනුමත කොළ හා සුදු අතුරුමුහුණත වෙනස් කර නැත.
+
+දේශීය ගොඩනැගීම්, කේත පරීක්ෂණ හා පැකේජ විගණන සමත් විය. Chrome පරීක්ෂණය මුලින් නතර වූ පසු තාවකාලික සේවාව වසා නැවත පරීක්ෂා කළෙමු. පිවිසුම, භූමිකා අනුව අවසර, ඡායාරූප, දැන්වීම් අනුමැතිය, සෙවීම්, ප්‍රියතම ලැයිස්තුව, එකවර කරන වෙන්කිරීම්, අවලංගු කිරීම්, පණිවිඩ හා දැනුම්දීම් සමත් විය. දේශීය HTTPS පරීක්ෂණයේදී ගබඩාව අහිමි වීම හා අධික ඉල්ලීම් නිවැරදිව හඳුනාගන්නා ලදී.
+
+ඉදිරියට යාමට ගිණුම් හිමිකරුගේ ප්‍රවේශය, කලාපයේ ඉඩ, ගාස්තු රහිත සීමා, වෙනම සංකේතනය කළ උපස්ථ ගබඩාව සහ යතුරු හා අනතුරු ඇඟවීම් භාර පුද්ගලයා තහවුරු කළ යුතුය. සැබෑ Linux පරිසරයේ Atlas සම්බන්ධතාව, SSH ප්‍රවේශ සීමා, නැවත පණගැන්වීමෙන් පසු ගොනු පැවතීම, උපස්ථ ප්‍රතිසාධනය හා පෙර අනුවාදයට ආපසු යාම පරීක්ෂා කර නැත. මුල් දත්ත කිසිවක් පිටතට යවා නැත. මහජන ප්‍රවේශයට වෙනම අවසරයක් අවශ්‍යය.
+
+## Historical checkpoint — 13 December 2026
+
 **Development paused on 13 December 2026.** The deployment preparation is saved on [feature/production-deployment](https://github.com/Dhanuka2552/Bodima/tree/feature/production-deployment). The next decision is whether to authorize private staging. No cloud infrastructure, public DNS, public listener, subscription, deployment or data migration was created. The proposed cloud environments start empty. Never copy local MongoDB databases, accounts, user photos, verification directories, environment files or recovery bundles to either host.
 
-## Resume Phase 13
+## Resume Phase 13 from the original checkpoint
 
 1. On the development machine, open PowerShell and check the checkpoint without discarding any work. Stop if the first status shows edits or if the two commit IDs differ. Inspect any divergence before switching or updating branches.
 
@@ -140,9 +164,9 @@ The release builder emits a **new** directory under the ignored backend/dist tre
 
 The HTTPS smoke test used a Node TLS client and synthetic data. The browser suites used the existing isolated preview harness. Real browser cookies behind public TLS, deployed Atlas connectivity and native Linux Arm dependencies still need staging evidence. No Linux systemd execution, real mounted-volume reboot, DNS change, public certificate issuance, off-host alert delivery, production restore, capacity benchmark or production traffic test occurred. Docker was not running and is not required for this native deployment. Firefox, Safari, physical iOS and Android devices, assistive technology, high-latency links and full accessibility compliance remain unverified.
 
-**Stop here.** Explicitly authorize a private staging environment only after agreeing on free-tier availability, region, hostname, backup destination and operations ownership. Public production launch and any existing-data migration require independent decisions.
+**Stop before provisioning until the conditions in the latest review are met.** Public production launch and any existing-data migration require independent decisions.
 
-## සිංහල සාරාංශය
+## 2026 දෙසැම්බර් 13 දින සිංහල සාරාංශය
 
 ### වැඩ නතර කළ ස්ථානය සහ නැවත ආරම්භ කිරීම
 
