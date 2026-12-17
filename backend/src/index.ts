@@ -1,4 +1,5 @@
 import { createApp } from './app.js'
+import { renderMode } from './render.js'
 import { authSecret } from './auth/router.js'
 import { AuthSession, User } from './auth/user.js'
 import mongoose from 'mongoose'
@@ -13,6 +14,14 @@ const host = process.env.HOST || 'localhost'
 const port = Number(process.env.PORT || 5000)
 
 async function start() {
+  let render: boolean
+  try {
+    render = renderMode()
+  } catch {
+    console.error('Invalid Render staging profile.')
+    process.exitCode = 1
+    return
+  }
   if (process.env.NODE_ENV && !['production', 'development', 'test'].includes(process.env.NODE_ENV)) {
     console.error('Invalid NODE_ENV.')
     process.exitCode = 1
@@ -33,7 +42,7 @@ async function start() {
   }
 
   if (process.env.NODE_ENV === 'production') {
-    if (host !== '127.0.0.1' || process.env.TRUST_PROXY !== 'loopback') {
+    if (!render && (host !== '127.0.0.1' || process.env.TRUST_PROXY !== 'loopback')) {
       console.error('Production requires HOST=127.0.0.1 and TRUST_PROXY=loopback.')
       process.exitCode = 1
       return
@@ -51,7 +60,7 @@ async function start() {
   try {
     app = createApp()
   } catch {
-    console.error('Set APP_ORIGINS to comma-separated exact web origins (HTTPS in production).')
+    console.error('Check APP_ORIGINS, staging access and frontend build.')
     process.exitCode = 1
     return
   }

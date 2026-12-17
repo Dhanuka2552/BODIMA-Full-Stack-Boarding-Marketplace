@@ -1,5 +1,102 @@
 # Phase 13 — Production deployment preparation
 
+## Current plan — Render private staging, 17 December 2026
+
+**Local verification complete. Cloud deployment requires separate approval.** Oracle registration was discontinued. The old VM, Caddy and SSH instructions below are historical. Phase 14 is pending. The operator reports existing accounts, a connected GitHub repository, a rotated database password and an operator-only Atlas allowlist. No provider console, account quota, live integration or billing setting was verified in this session.
+
+A single Singapore Render Free web service terminates HTTPS at Render's edge. Express serves the Vite build and /api from one origin. Atlas M0 stores documents and indexes. Cloudinary stores authenticated WebP images under `bodima/staging/properties/<uuid>`. Never seed staging from local data. Development stays on ports 5173 and 5000 with local files and database. No UI change is required.
+
+### Configuration for a future approved deployment
+
+Review [the Blueprint](../backend/deploy/render.yaml) and [sanitized settings](../backend/.env.example). Applying a Blueprint or creating a service can trigger an initial deployment even with automatic updates disabled. Do neither before approval. The earlier checkpoint `65f7a06` lacks this staging gate. Only deploy a separately reviewed and approved revision containing these changes.
+
+| Render field | Value |
+| --- | --- |
+| Repository and branch | Dhanuka2552/Bodima, feature/production-deployment |
+| Type, runtime, plan | Web Service, Node, Free |
+| Name and region | Bodima-staging, Singapore |
+| Root directory | Leave blank for repository root |
+| Auto-deploy | Off, `autoDeployTrigger: "off"` |
+| Health check | `/api/health` |
+| Start command | `node backend/dist/index.js` |
+
+Build command
+
+```sh
+npm ci --include=dev --prefix backend && npm ci --include=dev --prefix frontend && npm run build --prefix backend && npm run build --prefix frontend
+```
+
+Set the following in Render's Environment panel. Use the dashboard secret fields for credentials. Never put secrets in Git, Vite settings, build commands, logs, URLs shared with testers or chat.
+
+| Variable | Required setting |
+| --- | --- |
+| NODE_VERSION | `24.x` |
+| NODE_ENV | `production` |
+| DEPLOYMENT_ENV | `staging` |
+| HOST | `0.0.0.0` |
+| TRUST_PROXY | `render` |
+| VITE_API_BASE_URL | `/` at build time, the only frontend setting |
+| APP_ORIGINS | Exact assigned HTTPS onrender.com origin without a trailing slash. Must equal RENDER_EXTERNAL_URL. Never guess the assigned name. |
+| MONGODB_URI | Atlas SRV string for bodima_staging as described below |
+| JWT_SECRET | New 32 random bytes in 64 hex characters from a password manager |
+| STAGING_ACCESS_PASSWORD | Independently generated 32 random bytes in 64 hex characters. The Basic username is `staging`. |
+| CLOUDINARY_CLOUD_NAME | Staging product environment cloud name |
+| CLOUDINARY_API_KEY | Numeric key for that environment |
+| CLOUDINARY_API_SECRET | Corresponding server-only secret |
+
+[Render supplies](https://render.com/docs/environment-variables) RENDER, RENDER_EXTERNAL_URL and PORT. Do not override them. Leave CLOUDINARY_URL and PROPERTY_UPLOAD_DIR unset. The application fails startup for missing or inconsistent required settings. Storage readiness validates credential shape only. It cannot prove Cloudinary access.
+
+### Provider checks and cost controls
+
+The $0 monthly target depends on account limits. No resources were created or charged by this work. Check the actual dashboard usage, remaining allowances, payment settings and zero-cost estimate before any approved deployment. Stop if a trial, upgrade, payment or overage is required.
+
+- [Render Free](https://render.com/docs/free) provides 750 hours per workspace per month, with sleep after 15 idle minutes and potentially minute-long wakeup. Sleep stops notification polling. The first request can exceed the client timeout. Retry after wake and check mutation results before resubmitting. Local disk is ephemeral. Service restarts reset in-memory limits. Build minutes and bandwidth are metered. Overage can be billed with a payment method or cause suspension or disabled builds. Check usage before builds and avoid paid disks, dedicated IPs, extra instances and keep-alive traffic.
+- [Atlas M0](https://www.mongodb.com/pricing) permits 512 MB for data and indexes and up to 100 operations/s. [Free limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) include one Free cluster per project, 500 connections and rolling seven-day transfer limits of 10 GB each way. Monitor polling and throttling. Do not depend on preview backups.
+- [Cloudinary Free](https://cloudinary.com/pricing) includes 25 monthly credits shared across storage, transformations and delivery. Every proxied read consumes bandwidth at both providers. Check the product environment's upload, access and usage limits. Never switch to public uploads or a paid plan to work around failed authentication.
+
+### Operator checklist after separate approval
+
+1. Confirm MFA, key ownership, alert recipient, encrypted backup destination and spending controls. In [Cloudinary](https://console.cloudinary.com/) verify the product environment and dedicated API key. Disable unused unsigned upload presets. Require [authenticated delivery](https://cloudinary.com/documentation/control_access_to_media) and verify unsigned originals and transformations fail. Keep signed URLs server-side because signatures can be replayed.
+2. In [Render](https://dashboard.render.com/) use the configuration above. Review the [Blueprint fields](https://render.com/docs/blueprint-spec) and [Node version](https://render.com/docs/node-version). If the hostname or outbound ranges are available only after service creation, keep the service unconfigured and fail closed until verified. Never temporarily turn off the gate or widen database access to get the first build running.
+3. Open the staging service, select **Connect → Outbound** and copy every [outbound CIDR range](https://render.com/docs/outbound-ip-addresses) for this service. These ranges are shared across the region. In [Atlas](https://cloud.mongodb.com/) select the staging project containing `bodima-staging`. Under **Security → Database & Network Access → IP Access List** (Network Access in some layouts), choose **Add IP Address**. Paste one CIDR per entry, label it with the service and region, confirm and wait for Active. Repeat for every listed range. Preserve the approved operator entry. Never allow the entire internet. Follow [Atlas access list instructions](https://www.mongodb.com/docs/atlas/security/ip-access-list/). Recheck after network changes and retire obsolete rules after confirming replacements.
+4. Verify the database user has only readWrite on `bodima_staging`. In Atlas choose **Connect → Drivers → Node.js**. Use the rotated credential privately, percent-encode credentials and set the exact path and query shown in the example. TLS is enforced with a pool of 10 per server. Do not enable insecure TLS options. Never reuse development secrets. Create only disposable synthetic users. Provision any test administrator separately under operator control.
+5. Verify the actual hostname, origin and environment before manual deployment. Require Render-managed HTTPS, preserved Host and a single trusted proxy hop with a reliable rightmost forwarded client IP. Test varying forged forwarding headers, rate limiting and HTTP redirects before sharing access. The public GET/HEAD health probe returns only status. All other routes including SPA, assets, private readiness and OPTIONS require Basic authentication. Start at the root in a fresh browser profile. Application login and role checks remain separate. Close the profile and rotate the shared gate credential to revoke access. Basic authentication lacks individual operator audit trails. Use only a small trusted group.
+6. Verify anonymous requests fail, authenticated SPA links work and API misses return JSON. Check cookies, allowed and denied origins, CSRF, CSP, roles, search, favorites, moderation, concurrent bookings, cancellations, notifications and inquiries. Verify pending, approved, replaced and removed photo access and restart persistence. Confirm native Linux sharp/bcrypt, Atlas indexes and connectivity, cold starts and usage. Verify recovery before accepting staging. Public launch requires separate authorization, production isolation, operational monitoring and a security and privacy review.
+
+### Image handling, backup and recovery
+
+The existing six-file, 4 MiB per file and 16 megapixel checks precede WebP conversion. Render admits one upload request at a time. The server streams bytes to a generated ID without overwriting. It checks application permissions before fetching signed images. Browser responses contain only application image paths. Saving a replacement precedes removing earlier files. Partial batches are compensated. A reference check protects against lost write acknowledgements. Failed deletes, timeouts or crashes can leave private orphan assets.
+
+Freeze staging writes and stop workers before reconciliation. Compare authenticated IDs with all staging image filenames and the last verified inventory. Review uncertain upload and cleanup logs. Retry only confirmed unreferenced staging IDs with an authenticated server-side destroy and invalidation after verifying ownership and backup. Never delete by prefix or accept browser-supplied IDs. No automatic orphan sweep runs.
+
+Before changes, record the verified release ID and export only synthetic staging data using mongodump with protected configuration. Export corresponding authenticated originals with IDs, type, hashes and references through the authorized server-side SDK. Encrypt coordinated copies outside Render with keys stored separately. Test restoration to an isolated empty database and separate test product environment. Compare counts, indexes, hashes, permissions and booking uniqueness before restarting workers. Never restore over an active database or use original local backups. For rollback, suspend traffic and redeploy the last verified gate-protected compatible revision with matching settings. If none exists, keep the service stopped. Rotate credentials and invalidate restored sessions before reopening.
+
+### Final checkpoint verification — 17 December 2026
+
+The registry DNS error cleared on retest after VPN disconnection. The cause remains unconfirmed. DNS resolved, HTTPS returned 200 with a trusted certificate over TLS 1.3 and npm ping returned PONG in 622 ms. Both projects used the official registry with strict SSL enabled and no configured npm proxy. No network or TLS settings changed.
+
+Both builds, both lint checks (including the new staging test) and both full npm audits passed on Node 24.13.0. Each audit reported zero vulnerabilities. The isolated Phase 1–12 suite passed with Chrome 159 and synthetic MongoDB fixtures, including both persisted booking outcomes. The Render simulation denied anonymous access to pages, assets, APIs and private photos while preserving the minimal health probe. Mocked Cloudinary upload and cleanup failures produced expected reconciliation warnings. The Atlas URI guard rejected mismatched databases and insecure TLS options. The separate loopback HTTPS suite passed, including expected 503 and 429 responses. These are local results only. Live provider and recovery checks remain pending.
+
+### Local evidence and limits
+
+- Node 24 on Windows, both TypeScript builds, both ESLint checks and both npm audits passed. Zero reported vulnerabilities. Clean locked installs and production builds also completed. npm warned that the existing ESLint 9.39.5 is unsupported. Plan a compatible tooling update separately.
+- The isolated Phase 1–12 API and Chrome 159 suite passed including six widths, 390 and 320 px workflows, role isolation, secure sessions, images, moderation, search, history, bookings, inquiries and notifications. The previous local Caddy HTTPS suite also passed as regression coverage.
+- After both builds run `cd backend` then `node test/render.mjs` with local MongoDB. The new tests passed using a temporary database, simulated Render headers and mocked SDK transport. They cover missing settings, gate throttling, anonymous denial, minimal health, SPA and asset delivery, secure cookie attributes, CSRF, CORS, authenticated uploads, signed reads, replacement, deletion and failure recovery. Simulated cleanup warnings are expected.
+- No live Render, Atlas or Cloudinary traffic, managed TLS, staging browser session, restart, backup, restore or rollback was tested. No public URL exists. The history below records previous choices only.
+
+### සිංහල සාරාංශය
+
+Oracle සේවාව භාවිත කිරීමේ සැලැස්ම අවසන් කර ඇත. නව සැලැස්ම අනුව Render Free සේවාවෙන් වෙබ් අඩවිය සහ API එකම ලිපිනයකින් ලබා දෙයි. MongoDB Atlas M0 හි දත්තත් Cloudinary හි ප්‍රවේශය සීමා කළ ඡායාරූපත් ගබඩා කිරීමට සූදානම් කර ඇත. සේවා තත්ත්වය පෙන්වන මාර්ගය හැර අනෙක් සියලුම මාර්ග සඳහා පළමුව පරීක්ෂණ පරිසරයේ මුරපදය අවශ්‍ය වේ. යෙදුමේ පරිශීලක ගිණුම් සහ භූමිකා අනුව ඇති අවසර වෙනම පරීක්ෂා කෙරේ.
+
+දේශීය ගොඩනැගීම්, ආරක්ෂක විගණන, ජංගම තිර පරීක්ෂණ සහ කෘත්‍රිම දත්ත මත සිදු කළ පරීක්ෂණ සමත් විය. ඡායාරූප එකතු කිරීම, වෙනස් කිරීම, මකා දැමීම සහ අසාර්ථක අවස්ථාවලින් යථා තත්ත්වයට පත්වීම අනුකරණය කළ සේවාවකින් පරීක්ෂා කළෙමු. සැබෑ වලාකුළු සේවා අතර සම්බන්ධතාව තවම පරීක්ෂා කර නැත. මුල් දත්ත හෝ ඡායාරූප මාරු කළේ නැත.
+
+මාසික වියදම ඩොලර් බිංදුවක් ලෙස තබා ගැනීමට සේවා තුනේම සීමා තහවුරු කළ යුතුය. වෙනම අනුමැතිය ලැබුණු පසු Render ලබා දෙන පිටතට යන ජාල ලිපින පරාස පමණක් Atlas ලැයිස්තුවට එක් කරන්න. පවතින බලයලත් ලිපිනය රැක ගන්න. සංකේතනය කළ උපස්ථ වෙනම ස්ථානයක තබා ප්‍රතිසාධනය පරීක්ෂා කළ යුතුය. වෙබ් අඩවිය ප්‍රසිද්ධ කර නැත. 13 වන අදියර ක්‍රියාත්මක වන අතර 14 වන අදියර ආරම්භ කර නැත.
+
+---
+
+<details>
+<summary>Archived Phase 13 checkpoints and superseded VM instructions</summary>
+
 ## Private staging review — 17 December 2026
 
 **Blocked before provisioning.** The owner authorized private, zero-cost staging subject to verification. No authenticated OCI or Atlas account was available to this session. No new resources, secrets, tunnels, transfers, DNS changes or charges resulted. There is no live URL. The planned tunnel endpoint is `https://localhost:8443`. The public launch decision remains pending successful staging.
@@ -197,3 +294,5 @@ Atlas Free හි දත්ත හා දර්ශක සඳහා එක් ප
 සැබෑ Linux සේවාදායකය, Atlas සම්බන්ධතාවය, DNS, පොදු TLS සහතිකය, ජංගම උපාංග, Firefox, Safari, තිර කියවනය සහ අධික පරිශීලක බර යටතේ ක්‍රියාකාරීත්වය තවම පරීක්ෂා කළ යුතුය. සජීවී සේවයට පෙර දත්ත සහ ඡායාරූප එකම කාලයකදී සංකේතනය කර උපස්ථ ගෙන වෙනම පරිසරයක ප්‍රතිසාධනය කළ යුතුය. SHA-256 අගයන්, දර්ශක සහ ගොනු සම්බන්ධතා සැසඳීමෙන් පසුව පමණක් ප්‍රතිසාධනය පිළිගන්න. යෙදුමේ පමණක් දෝෂයක් ඇති විට දත්ත වෙනස් නොකර පෙර සාර්ථක අනුවාදයට ආපසු යන්න.
 
 මීළඟ පියවර වන්නේ කෘත්‍රිම දත්ත පමණක් භාවිත කරන පෞද්ගලික පරීක්ෂණ පරිසරයක් සඳහා අනුමැතිය ලබාගැනීමයි. කිසිදු සේවාවක් මිලදී ගෙන නැත. දේශීය ගිණුම්, රහස් අගයන් හෝ ඡායාරූප පිටතට යවා නැත. වෙබ් අඩවිය මහජනතාවට විවෘත කර නැත.
+
+</details>
