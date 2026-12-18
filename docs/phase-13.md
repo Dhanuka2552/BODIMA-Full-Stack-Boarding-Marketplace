@@ -2,7 +2,25 @@
 
 ## Current plan — Render private staging, 17 December 2026
 
-**Local verification complete. Cloud deployment requires separate approval.** Oracle registration was discontinued. The old VM, Caddy and SSH instructions below are historical. Phase 14 is pending. The operator reports existing accounts, a connected GitHub repository, a rotated database password and an operator-only Atlas allowlist. No provider console, account quota, live integration or billing setting was verified in this session.
+**Staging startup blocked on MongoDB.** The operator reports that Bodima-staging builds at `1f2138f`, passes Cloudinary configuration validation and exits before opening a port. Both Render outbound ranges are reported active and the database path and authentication source have been corrected. The original generic log cannot identify the live failure. This diagnostic revision was tested locally only. Deployment remains manual. Phase 14 is pending.
+
+### MongoDB startup diagnostics — 17 December 2026
+
+After approval, confirm auto-deploy is off and select **Bodima-staging → Deploys → Manual Deploy → Deploy a specific commit**. Choose the reviewed diagnostic commit on `feature/production-deployment`. Keep existing secrets, network limits, TLS and the database-scoped readWrite role. Restarting the earlier build will not install the diagnostics.
+
+Find the first `database_startup_failed` event for that deployment. Record only its stage, code and optional model. Never share raw logs or environment values. Exit 1 and the absence of a listener are intentional on failure. The model label identifies the first rejected initialization observed among seven parallel initializers. It does not imply that all other models succeeded.
+
+| Stage or code | Interpretation and next check |
+| --- | --- |
+| CONFIGURATION | DB_CONFIG_MISSING, DB_PROFILE_INVALID, DB_URI_INVALID, DB_NAME_MISMATCH or DB_OPTIONS_INVALID. Verify the effective Render configuration, credential encoding, staging path and option allowlist. Driver parse errors also map to DB_URI_INVALID. |
+| CONNECTION | DB_DNS_FAILED, DB_NETWORK_FAILED, DB_TLS_FAILED or DB_CONNECTION_TIMEOUT. Check SRV/TXT resolution, service egress, cluster availability, certificate validity and timing respectively. DB_SERVER_SELECTION_FAILED means no more specific cause was identified. |
+| DB_AUTH_FAILED or DB_ACCESS_DENIED | Check the current database credential and authentication source for authentication failures. For authorization, verify the staging database and cluster scope. Do not broaden roles. |
+| MODEL_INIT | DB_INDEX_CONFLICT, DB_INDEX_DUPLICATE_KEY or DB_INDEX_FAILED indicate an index problem. Inspect definitions and synthetic records read-only. DB_MODEL_INIT_FAILED covers unclassified collection or index setup. Network and permission codes can also occur here. Never drop indexes or bypass initialization. |
+| DB_STARTUP_UNKNOWN | No reliable classification. Review the failed stage and extend sanitized tests before changing any controls. |
+
+The original local investigation verified all seven models and 30 indexes including default indexes with a database-scoped readWrite user on a disposable MongoDB server. This does not establish live Atlas access. The five-second selection timeout, TLS, pool size, URI restrictions and startup ordering remain unchanged.
+
+After both builds, run `node test/database-diagnostics.mjs` from backend. The diagnostic suite passed synthetic parser, nested driver, DNS, TLS, connectivity, authentication, permission, timeout and index cases. Three real entry-point subprocesses with simulated failures exited 1 before listening and emitted only the expected JSON. Both builds and lint checks, both npm audits (zero findings), isolated Phase 1–12 API and Chrome regressions, simulated Render and Cloudinary tests and loopback HTTPS regressions passed. No cloud deployment or live connectivity test was performed for this revision.
 
 A single Singapore Render Free web service terminates HTTPS at Render's edge. Express serves the Vite build and /api from one origin. Atlas M0 stores documents and indexes. Cloudinary stores authenticated WebP images under `bodima/staging/properties/<uuid>`. Never seed staging from local data. Development stays on ports 5173 and 5000 with local files and database. No UI change is required.
 
@@ -82,7 +100,7 @@ Both builds, both lint checks (including the new staging test) and both full npm
 - Node 24 on Windows, both TypeScript builds, both ESLint checks and both npm audits passed. Zero reported vulnerabilities. Clean locked installs and production builds also completed. npm warned that the existing ESLint 9.39.5 is unsupported. Plan a compatible tooling update separately.
 - The isolated Phase 1–12 API and Chrome 159 suite passed including six widths, 390 and 320 px workflows, role isolation, secure sessions, images, moderation, search, history, bookings, inquiries and notifications. The previous local Caddy HTTPS suite also passed as regression coverage.
 - After both builds run `cd backend` then `node test/render.mjs` with local MongoDB. The new tests passed using a temporary database, simulated Render headers and mocked SDK transport. They cover missing settings, gate throttling, anonymous denial, minimal health, SPA and asset delivery, secure cookie attributes, CSRF, CORS, authenticated uploads, signed reads, replacement, deletion and failure recovery. Simulated cleanup warnings are expected.
-- No live Render, Atlas or Cloudinary traffic, managed TLS, staging browser session, restart, backup, restore or rollback was tested. No public URL exists. The history below records previous choices only.
+- At the original local checkpoint, live provider integration, managed TLS, staging browser sessions, restart, backup, restore and rollback remained unverified. See the latest startup investigation above.
 
 ### සිංහල සාරාංශය
 

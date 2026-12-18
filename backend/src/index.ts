@@ -1,9 +1,11 @@
+import { writeSync } from 'node:fs'
 import { createApp } from './app.js'
 import { renderMode } from './render.js'
 import { authSecret } from './auth/router.js'
 import { AuthSession, User } from './auth/user.js'
 import mongoose from 'mongoose'
 import { connectDatabase } from './database.js'
+import { databaseDiagnostic } from './database-diagnostics.js'
 import { checkUploadStorage } from './owner/images.js'
 import { Property } from './property.js'
 import { Booking, Inquiry } from './requests/models.js'
@@ -65,14 +67,28 @@ async function start() {
     return
   }
 
-  try {
-    await connectDatabase()
-    await Promise.all([User.init(), AuthSession.init(), Property.init(), Booking.init(), Inquiry.init(), Message.init(), Notification.init()])
-    console.log('MongoDB connected and indexes initialized.')
-  } catch {
-    console.error('MongoDB startup failed. Check the URI, access, and index configuration.')
+  const models = { User, AuthSession, Property, Booking, Inquiry, Message, Notification }
+  function failStartup(error: unknown, model?: keyof typeof models): never {
+    const { stage, code } = databaseDiagnostic(error, model !== undefined)
+    // Only fixed labels and local model keys may reach the log. Flush before exiting.
+    const event = { event: 'database_startup_failed', stage, code, model }
+    writeSync(2, JSON.stringify(event) + '\n')
     process.exit(1)
   }
+
+  try {
+    await connectDatabase()
+  } catch (error) {
+    failStartup(error)
+  }
+  await Promise.all((Object.keys(models) as (keyof typeof models)[]).map(async name => {
+    try {
+      await models[name].init()
+    } catch (error) {
+      failStartup(error, name)
+    }
+  }))
+  console.log('MongoDB connected and indexes initialized.')
 
   const server = app.listen(port, host, (error?: Error) => {
     if (error) {
