@@ -2,6 +2,83 @@
 
 ## Private Render staging — 18 December 2026
 
+### Final staging assessment
+
+This section supersedes the dated investigation notes below. The release target is private, low-volume staging. Phase 14 requires separate approval. GitHub is the record of the final documentation SHA, PR checks and merge commit. A documentation-only merge does not change Render.
+
+| Checkpoint | Result |
+|---|---|
+| Architecture | One Singapore Render Free service terminates TLS and serves the built React app and Express API on one origin. Atlas M0 holds application data and counters. Cloudinary holds authenticated WebP originals. No durable uploads depend on Render disk. |
+| History | `a02cfd8` local preparation, `65f7a06` prerequisites, `1f2138f` Render adaptation, `4dcfb86` startup diagnostics, `626586e` header fix and rollback baseline, `0f1d141` recovery record, `acb5c21` deployed persistent limits. |
+| Security | PASS for the Basic challenge, authenticated origin denial, baseline CSP/HSTS, tenant and owner access boundaries, and live limiter enforcement, restart persistence and expiry. The mixed-case spelling of the assigned host also yielded 401. Render did not expose the distinct pre-authentication host 403. Keep the local guard test and avoid probing unrelated domains. |
+| Data and recovery | PASS for the original inventory, both original image hashes, encrypted archive authentication, prior offline restore, one isolated Cloudinary re-import and offline rollback compatibility. See qualifications below. |
+| Quality | Both final builds, both lint checks, both npm audits (zero reported vulnerabilities) and whitespace review passed. Reviewed deployment configuration, new dependencies, server changes, tests and tracked documentation for unintended changes and secrets. Reused the earlier application, isolation, mobile 8/8 and restart 8/8 evidence. No application or UI change was needed in this review. |
+| Integration | Require a successful GitHub PR workflow for the exact feature head before merging to develop. Confirm the merged tree and check the develop workflow. Leave main, the deployed revision and automatic deployment settings unchanged. |
+
+#### Live data reconciliation
+
+The owner login handler validates JSON, email syntax and password length before authentication. A wrong password normally gives 401. The old 400 is consistent with validation failure. Its exact cause cannot be recovered without the original input, which was not retained. A validated owner login and listing returned 200 and logout returned 204. The first owner view held the published property. Its private owner image route returned 200 with no-store and the archived SHA-256. The pending image gave 401 without an application session, 404 via the public route and 404 for the other owner. The earlier successful pending creator read remains the positive evidence for that specific account.
+
+Read-only comparison against the authenticated Step 42 snapshot found **14/14 original BSON documents identical**. Live counts were six users (the five originals plus the disposable quota tenant), two properties, one booking, one inquiry, five notifications, zero messages and zero sessions at inspection. The original seven collections still had 30 indexes in total. Three volatile rate counters were present with two indexes including the zero-second TTL on expiresAt. No original record was rewritten or removed.
+
+#### Atlas budget and one dashboard checklist
+
+Staging database stats showed 5,519 logical data bytes and 1,003,520 index bytes. The sum is about 0.96 MiB. This database alone leaves ample room for the estimated 56 MiB maximum counter allocation described below. Actual cluster-wide headroom depends on all databases. The 32-request admission burst and 10/s refill are per process. At steady saturation, increments and successful refunds can approach 20 writes/s before business queries, retries and TTL work. Expired rows can linger. Logical expiry does not depend on the cleanup schedule.
+
+**Conditional pass for supervised staging.** No production load claim. In Atlas select the staging cluster → [Metrics](https://www.mongodb.com/docs/atlas/monitor-cluster-metrics/). Record the following together after deployments and review daily. These are proposed warning levels, not configured alerts. The database account provided no cluster time series.
+
+1. Check Logical Size across all databases against [M0 limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/). Investigate at 70% of 0.5 GB or less than 60 MB free.
+2. Record peak Connections and Opscounter. Investigate at 350 of 500 connections or a sustained 70 of 100 operations/s over five minutes.
+3. Inspect Network in both directions. Review rolling seven-day transfer totals where available. Investigate at 7 GB of 10 GB in either direction. Do not treat an instantaneous rate as a seven-day total.
+4. Correlate spikes with Render latency, 429/503 responses and TTL backlog. At 85% utilization, throttling or repeated 503s, pause expansion, reduce polling and investigate. Reassess capacity and global admission before adding processes. Any paid capacity requires separate approval.
+
+Incremental infrastructure purchased during this work was USD 0. Free-tier sleep, compute, egress, image transformations and storage quotas still apply. This is not a future cost guarantee.
+
+#### Recoverability and residual risk
+
+- The 351,506-byte archive matched the Step 42 SHA-256 and sidecar. AES-GCM authentication succeeded. Both archived originals matched live signed downloads. One original was uploaded under a fresh authenticated recovery ID with overwrite disabled, downloaded, hash-checked, decoded and removed. No existing asset was replaced. This checks re-import, leaving provider-managed version history, restoration of the original ID and bulk recovery untested.
+- The seven durable collection layouts are unchanged. The extra QA identity is disposable. No replacement archive was required. Counters are deliberately transient. Production startup creates their TTL index alongside MongoDB's default unique ID index. Restoring without counters resets quota history. Keep access restricted through a full prior window after disaster recovery. The saved exporter expects exactly seven collections. Before the next export, adapt a separate reviewed copy to allow only the additional rate_counters collection, exclude its rows, verify both index definitions and reject other unexpected collections. Preserve the original utility and exercise the revised export offline before relying on it.
+- **Off-device procedure.** Copy the encrypted archive and checksum to a separate operator-controlled encrypted drive under a new versioned name. Compare the destination SHA-256 with the recorded hash, keep the passphrase separately, disconnect the drive and record custody and date. Authenticate and restore from the copy in an empty isolated database with no outbound provider writes. Check counts, indexes, links and image hashes before accepting the copy. No off-device copy was claimed.
+- **Rollback drill.** Built the archived `626586e` backend against the unchanged dependency set and frontend, ran its Render fixture on loopback with mocked Cloudinary and a disposable database containing a live counter and TTL index. Session, access, image and header tests passed and the counter and both indexes survived unchanged. No live rollback was performed. The previous release loses shared limits. The approved rollback procedure below still applies.
+- **High severity before public use.** Establish an independent recovery copy, scheduled backup coverage for the new collection layout, recovery objectives, sustained capacity evidence, monitoring ownership and a reviewed production access model. These gaps preclude public release. **Medium staging risks** include quota collisions, a shared admission budget, free-tier cold starts, unmeasured cluster peaks and the unobserved pre-gate rejection. Keep one private instance with synthetic data. Escalate any evidence of data loss, unauthorized access, failed CI or broken enforcement before integration.
+
+**Phase 14 prerequisites** include verified develop integration, a clean synchronized checkout, an unchanged main branch and separate scope approval. Carry the dashboard and recovery actions forward before expanding use.
+
+**සිංහල සාරාංශය** — මුල් ලේඛන 14 ම උපස්ථයට ගැළපුණි. අලුතින් තිබුණේ පරීක්ෂණ ගිණුම පමණි. ඡායාරූප දෙකේම SHA-256 අගයන් තහවුරු විය. වෙනම ඡායාරූප පිටපතක් ප්‍රතිසාධනය කර පරීක්ෂා කළ පසු එම පිටපත ඉවත් කළෙමු. පෙර අනුවාදය වෙනම පරිසරයක පරීක්ෂා කළෙමු. Atlas භාවිතයේ උපරිම අගයන් සහ වෙනත් උපාංගයක උපස්ථ පිටපත තවම තහවුරු කළ යුතුය. මහජන විවෘත කිරීමක් සිදු කර නැත. 14 වැනි අදියරට වෙනම අනුමැතිය අවශ්‍යය.
+
+### Live tenant quota verification after Step 45.2
+
+On 18 December 2026, one normal registration returned 201 for disposable tenant `phase13-d976425b-385f-4e66-bfac-35fdcb219f2d` on Bodima-staging. No existing account was used for quota testing. The synthetic record remains on staging. The test generated a random password in memory and exercised only the account-specific profile limit. Bodyless PATCH requests fail validation before any profile update. No shared IP quota was exhausted.
+
+| Time (UTC) | Observation |
+|---|---|
+| 12:50:08–12:50:12 | Attempts 1 and 2 returned 415 with 9 then 8 remaining in a 900-second window. |
+| 12:55:36–12:55:41 | Operator confirmed the same-commit restart on `acb5c21`. Readiness returned 200. Attempt 3 returned 415 with 7 remaining and 568 seconds to the original reset. |
+| 12:56:03–12:56:06 | Attempt 10 returned 415 with zero remaining. Attempt 11 returned 429 with Retry-After 543 seconds. Only nine attempts occurred after restart, so a fresh in-memory quota alone could not explain this denial. |
+| 13:05:16 | The single probe after natural expiry returned 415 with 9 remaining and a fresh 900-second window. Logout returned 204. |
+
+**PASS — live enforcement, restart persistence and logical expiry.** This is HTTP evidence for the deployed tenant profile policy. Physical TTL deletion was verified locally in Step 43. The subsequent live index and database size checks are recorded in the final assessment above.
+
+**සිංහල සාරාංශය** — වෙනම පරීක්ෂණ ගිණුමක ඉල්ලීම් සීමාව සේවාව නැවත ආරම්භ කළ පසුවත් පැවතුණි. 11 වැනි ඉල්ලීමට 429 ලැබුණි. මිනිත්තු 15 අවසන් වූ පසු නව කාල සීමාවක් ආරම්භ වී තිබුණු අතර ගිණුමෙන් සාර්ථකව ඉවත් විය. පරීක්ෂණ ගිණුම තවමත් පරීක්ෂණ පරිසරයේ පවතී.
+
+### Step 45.2 — post-deployment verification
+
+The operator confirmed manual deployment of `acb5c21d6773ecc1851de3831268e27e78ce7651` to Bodima-staging (`srv-dchuhaks728c7383q8p0`) at 18:02:46 GMT+05:30 on 18 December 2026. Both builds passed, both npm audits reported zero vulnerabilities, MongoDB connected, indexes initialized, the API listened on 0.0.0.0:10000 and Render reported Live. In this revision the startup log follows the production counter TTL index check. Local HEAD matched this SHA on a clean feature/production-deployment branch. The previous stable revision was `626586e`.
+
+At 12:35:05 UTC GET /api/health returned 200 with `{"status":"ok"}`. At 12:35:06 UTC anonymous GET / returned 401 with the BODIMA staging Basic challenge. An explicit default HTTPS port on the same host also yielded 401 at 12:35:22 UTC. All three carried HSTS `max-age=31536000`, CSP `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` and noindex/nofollow. These requests did not exercise the pre-authentication host rejection.
+
+**BODIMA-S13-01 — live early origin rejection passed.** The first credential entry received 401. After successful gate authentication, a read-only GET /api/properties with Origin https://example.invalid returned 403 at 12:40:56 UTC with the expected origin denial, the same CSP and HSTS, and no Access-Control-Allow-Origin. This exercises the early origin middleware before the route handler. The separate pre-gate host/protocol denial remains locally verified only. GET /api/ready and GET /api/properties both returned 200. One public listing was visible and its 255,760-byte Cloudinary WebP decoded.
+
+**Partial data verification.** At 12:44 UTC tenant login returned 200. Read-only history and notification requests returned 200 with one booking, one inquiry and two tenant notifications. Logout returned 204. The owner login request returned 400, leaving the private image and owner view unverified. Direct Atlas inspection yielded no inventory or metrics. The Step 42 totals remain historical evidence only. No application records or uploads were edited. Normal authentication creates transient sessions and rate counters.
+
+**Initial limiter check at Step 45.2.** The successful tenant login and earlier gate challenges exercised production limiter paths without a store error. The tenant had existing records and the terminal did not confirm an idle, disposable test account. No quota exhaustion, expiration probe or restart was attempted in that session. See the subsequent disposable tenant results above.
+
+For a later isolated check, use an idle, dedicated disposable tenant and a fresh profile quota. A bodyless PATCH /api/auth/tenant/profile with the normal authenticated session, same-origin Origin and X-Bodima-CSRF 1 should return 415 before any profile write, with 9 remaining. Stop on any other result. Only then have the operator confirm the current SHA and use [Manual Deploy → Restart service](https://render.com/docs/deploys#restarting-a-service) on Bodima-staging. Wait for Live and operator confirmation. Within the same 15-minute window verify the next request leaves 8 with the original reset deadline. Space requests out, stop at the first 429 (expected attempt 11), then make one check after Retry-After for a fresh 415 with 9 remaining. Log out. Do not exercise shared IP limits.
+
+**Atlas M0 capacity unverified.** In Atlas select the staging project and cluster, then [Metrics](https://www.mongodb.com/docs/atlas/monitor-cluster-metrics/). Inspect logical size including indexes, peak operations/s, connections and network traffic over the last seven days. Compare against the Step 43 budget below, including 60 MB storage headroom. Check available transfer usage in the dashboard and leave missing metrics unverified. Use existing read access only. Compare staging collection counts against Step 42 separately from transient sessions and counters.
+
+**සිංහල සාරාංශය** — නව අනුවාදය යෙදවූ බව ක්‍රියාකරු තහවුරු කළේය. සෞඛ්‍ය පරීක්ෂාව, 401 සහ අනවසර මූලාශ්‍රයකට ලැබුණු 403 ප්‍රතිචාරවල ආරක්ෂක ශීර්ෂ නිවැරදියි. ප්‍රසිද්ධ දැන්වීමේ ඡායාරූපය, එක් වෙන්කිරීමක්, එක් විමසීමක් සහ දැනුම්දීම් දෙකක් තහවුරු විය. හිමිකරුගේ දත්ත, Atlas ධාරිතාව සහ නැවත ආරම්භයෙන් පසු සජීවී ඉල්ලීම් සීමා තවම තහවුරු කර නැත.
+
 ### Steps 43–44 — persistent rate limiting and GitHub checkpoint
 
 **PASS locally and on the live challenge. BLOCKED distinct live 403 verification.** Verified clean `feature/production-deployment` at `0f1d141` against GitHub before editing. The deployed baseline remains `626586e`. No deployment or changes to staging data. Phase 14 and launch remain pending.
