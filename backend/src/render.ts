@@ -27,8 +27,7 @@ export function protectStaging(app: Express) {
   const expected = Buffer.from('Basic ' + Buffer.from('staging:' + password).toString('base64'))
   app.set('trust proxy', 1)
   app.use((_req, res, next) => {
-    res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow',
-      'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' })
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' })
     next()
   })
   app.get('/api/health', (_req, res) => {

@@ -1,10 +1,38 @@
 # Phase 13 — Production deployment preparation
 
-## Current plan — Render private staging, 17 December 2026
+## Private Render staging — 18 December 2026
 
-**Staging startup blocked on MongoDB.** The operator reports that Bodima-staging builds at `1f2138f`, passes Cloudinary configuration validation and exits before opening a port. Both Render outbound ranges are reported active and the database path and authentication source have been corrected. The original generic log cannot identify the live failure. This diagnostic revision was tested locally only. Deployment remains manual. Phase 14 is pending.
+The operator confirmed successful Atlas connection and index initialization, 12/12 functionality checks, 9/9 role checks and 3/3 session invalidation checks. Phase 13 remains active. Phase 14 and public launch are pending.
 
-### MongoDB startup diagnostics — 17 December 2026
+### BODIMA-S13-01 — local correction
+
+Express now sets production HSTS (`max-age=31536000`), a deny-by-default CSP, nosniff, frame denial and no-referrer before staging authentication, health and early application errors. The frontend still replaces the baseline CSP with its existing page policy. Staging cache and indexing restrictions, cookies, CSRF, CORS and the gate are unchanged. Responses generated upstream of Express remain outside this middleware.
+
+Local PASS on the working tree based on `4dcfb86` — both TypeScript builds, lint checks, both npm audits (zero reported vulnerabilities) and the following backend runs.
+
+- `node test/phase-9.mjs --isolated --phase-10 --phase-12 --browser` covered the cumulative Phases 1–12 suite and six browser widths. A second tenant retained only its own profile and activity. Unrelated tenants and owners could neither read nor send to the private conversation. The original thread remained intact.
+- `node test/render.mjs` checked baseline headers on health, challenge, early denial, rate limit and API responses and the frontend policy on SPA and asset responses. A second owner could neither access the pending property or its image nor update the property. The public image route denied access. Cloudinary failures were simulated locally.
+- `node test/database-diagnostics.mjs` and `node test/phase-13.mjs` passed including isolated startup diagnostics and the local Caddy deployment suite.
+
+### Live evidence before redeployment — 18 December 2026
+
+The masked run exited 0 after 35 application requests and two Cloudinary requests. Two new disposable accounts and one synthetic pending property with an image remain on staging. The run used an existing synthetic inquiry. All four test sessions logged out with 204.
+
+- **FAIL BODIMA-S13-01** — public health returned 200 and the staging challenge returned 401. Both lacked HSTS and CSP. **BLOCKED** verification of the correction requires a separately approved deployment. Recheck both responses, early denials, authenticated API and frontend CSP, then smoke-test navigation and login.
+- **PASS tenant isolation** — profile and activity returned only the second tenant's data. The first tenant had a booking and the second tenant's scoped listing remained empty when supplied the first tenant's identifier.
+- **PASS owner isolation** — the creating owner retrieved the pending property and private WebP (200, no-store, no redirect). The other owner received 404 for detail, image and an empty update request. Public image retrieval returned 404 and private retrieval without an application session returned 401.
+- **PASS conversation isolation** — both participants retrieved the same thread (200). Both unrelated accounts received filtered inquiry and conversation lists and 404 on detail and empty send attempts. No message was added.
+- **PASS sampled image privacy** — unsigned authenticated original and width-20 transformed delivery both returned 401 without image content or redirect. Scope is one pending asset using the operator-supplied cloud name. This does not establish account-wide policy.
+
+### සිංහල සාරාංශය
+
+දේශීය පරීක්ෂණ සියල්ල සමත් විය. වෙනත් හිමිකරුවකුට අනුමැතිය බලාපොරොත්තු වන දැන්වීම හෝ එහි ඡායාරූපය ලබාගත නොහැකි විය. වෙනත් කුලීකරුවකුගේ පුද්ගලික දත්ත සහ සංවාදවලට අනවසර ප්‍රවේශය වැළැක්විණි. අත්සනක් නොමැති Cloudinary ඉල්ලීම් දෙකම ප්‍රතික්ෂේප විය. දැනට ක්‍රියාත්මක සේවාවේ සෞඛ්‍ය පරීක්ෂණ සහ පිවිසුම් අභියෝග ප්‍රතිචාරවල HSTS සහ CSP තවමත් නැත. දේශීය නිවැරදි කිරීම අනුමැතියෙන් පසු යොදවා නැවත පරීක්ෂා කළ යුතුය. පරීක්ෂණ ගිණුම් දෙක සහ නව දැන්වීම පරීක්ෂණ පරිසරයේ පවතී.
+
+### Rate limiting before production
+
+Process counters reset on restart or cold start and separate instances have independent budgets. Keep one staging instance and retain early in-memory rejection to limit database traffic. Verify trusted proxy hops and client IP handling. Before scaling, consider atomic increments in the existing Atlas database with a unique key per route, HMAC-protected identity and fixed time window. Enforce expiry by window and use a TTL index for cleanup. Bound key growth, check free-tier storage and operation budgets, monitor latency and 429s, and fail closed on sensitive operations if the shared counter is unavailable. Test window boundaries, restart and multiple processes in isolation before adoption. This proposal makes no infrastructure or database changes.
+
+### Historical MongoDB startup diagnostics — 17 December 2026
 
 After approval, confirm auto-deploy is off and select **Bodima-staging → Deploys → Manual Deploy → Deploy a specific commit**. Choose the reviewed diagnostic commit on `feature/production-deployment`. Keep existing secrets, network limits, TLS and the database-scoped readWrite role. Restarting the earlier build will not install the diagnostics.
 

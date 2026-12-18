@@ -85,6 +85,14 @@ async function call(path, expected, { headers = {}, body, method = body ? 'POST'
   const chunks = []
   for await (const chunk of res) chunks.push(chunk)
   assert.equal(res.statusCode, expected, method + ' ' + path)
+  assert.equal(res.headers['strict-transport-security'], 'max-age=31536000')
+  assert.equal(res.headers['x-content-type-options'], 'nosniff')
+  assert.equal(res.headers['x-frame-options'], 'DENY')
+  assert.equal(res.headers['referrer-policy'], 'no-referrer')
+  const frontend = !path.startsWith('/api/') && (expected === 200 || path === '/assets/missing.js' && expected === 404)
+  assert.equal(res.headers['content-security-policy'], frontend
+    ? "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'; img-src 'self' blob: data:"
+    : "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   const bytes = Buffer.concat(chunks)
   return { headers: res.headers, bytes, json: () => JSON.parse(bytes.toString()) }
 }
@@ -133,9 +141,19 @@ try {
       body: Buffer.from(await payload.arrayBuffer()) })).json()
   }
   const base = '/api/auth/owner/properties'
+  const secondRegistration = await call('/api/auth/register', 201, {
+    ...registration, body: JSON.stringify({ ...JSON.parse(registration.body), email: 'second-owner@example.test' }),
+  })
+  const otherOwner = { headers: { cookie: secondRegistration.headers['set-cookie'][0].split(';')[0] } }
   const property = await upload(base, 'POST', 201)
   const path = base + '/' + property.id
   const original = property.images[0]
+  assert.equal(property.status, 'pending')
+  assert.deepEqual((await call(base, 200, otherOwner)).json().properties, [])
+  await call(path, 404, otherOwner)
+  await call(original.src, 404, otherOwner)
+  await call(path, 404, { ...otherOwner, method: 'PATCH' })
+  assert.equal((await call(path, 200, { headers: { cookie } })).json().status, 'pending')
   await call(original.src, 401, guest)
   await call(original.src, 401)
   await call('/api/properties/' + property.id + '/images/' + original.name, 404)
@@ -158,12 +176,14 @@ try {
   await removeImages([updated.images[0].name])
   assert.equal(assets.size, 0)
   assert.equal(await Property.countDocuments(), 0)
+  console.log('PASS second owner denied property read, private image and update, pending image hidden')
   for (let i = 0; i < 21; i++) {
     await call('/', i === 20 ? 429 : 401, {
       headers: { authorization: 'Basic invalid', 'X-Forwarded-For': '192.0.2.' + i + ', 192.0.2.100' },
     })
   }
   console.log('PASS mocked authenticated upload, signed read, image privacy, replacement, cleanup recovery and gate rate limit')
+  console.log('PASS HSTS and CSP on health, challenge, early rejection, throttle, API, SPA and static assets')
 } finally {
   server?.close()
   if (mongoose.connection.readyState === 1 && mongoose.connection.name === dbName && /^bodima_render_test_[a-f0-9]{32}$/.test(dbName)) {

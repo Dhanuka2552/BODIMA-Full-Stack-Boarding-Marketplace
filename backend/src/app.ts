@@ -42,6 +42,17 @@ export function createApp() {
   const app = express()
   app.disable('x-powered-by')
   const render = renderMode()
+  // Cover responses that terminate before CORS or routing, including the staging gate.
+  app.use((_request, response, next) => {
+    response.set({
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+    })
+    if (production) response.set('Strict-Transport-Security', 'max-age=31536000')
+    next()
+  })
   if (render) protectStaging(app)
   if (production && process.env.TRUST_PROXY === 'loopback') {
     app.set('trust proxy', 'loopback')
@@ -58,13 +69,6 @@ export function createApp() {
     })
   }
   app.use((request, response, next) => {
-    response.set({
-      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-    })
-    if (production) response.set('Strict-Transport-Security', 'max-age=31536000')
     response.vary('Origin')
     const origin = request.get('Origin')
     if (origin) {
