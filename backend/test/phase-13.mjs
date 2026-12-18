@@ -20,7 +20,9 @@ const jwt = randomBytes(32).toString('hex')
 const password = randomUUID()
 const profile = { NODE_ENV: 'production', DEPLOYMENT_ENV: 'staging' }
 const atlas = 'mongodb+srv://fixture:' + password + '@example.mongodb.net/'
-const target = (uri, stage = 'staging') => databaseTarget({ ...profile, DEPLOYMENT_ENV: stage, MONGODB_URI: uri })
+const target = (uri, stage = 'staging') => databaseTarget({
+  ...profile, DEPLOYMENT_ENV: stage, MONGODB_URI: uri, PRODUCTION_ATLAS_HOST: 'example.mongodb.net',
+})
 for (const stage of ['staging', 'production']) {
   const db = 'bodima_' + stage
   assert.equal(target(atlas + db + '?retryWrites=true&w=majority', stage).dbName, db)

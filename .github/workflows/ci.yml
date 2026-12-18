@@ -45,6 +45,13 @@ jobs:
           frontend/node_modules/.bin/eslint --config frontend/eslint.config.js backend/src
           npm run build --prefix frontend
           npm run build --prefix backend
+      - name: Verify deployment isolation and staging controls
+        working-directory: backend
+        run: |
+          node test/phase-14.mjs
+          node test/database-diagnostics.mjs
+          node test/render.mjs
+          node test/limits.mjs
       - name: Run isolated API and browser regressions
         working-directory: backend
         env:

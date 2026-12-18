@@ -2,6 +2,8 @@
 
 **Find your second home.**
 
+Start with the [English and Sinhala project handbook index](docs/index.md), [API reference](docs/api.md) and [Phase 14 launch handbook](docs/phase-14.md). The current public launch gate is closed. Phase 14 production uses the dedicated Linux service and isolated Cloudinary storage. Older deployment notes are historical.
+
 BODIMA is a Sri Lankan boarding accommodation marketplace for university students and working professionals. The homepage loads public listings from an Express API backed by MongoDB. Property owners can manage their own submissions and photos. Tenants can update their profiles, save properties, and revisit recently viewed listings.
 
 ## Requirements

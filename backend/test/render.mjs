@@ -109,7 +109,9 @@ try {
     await call(path, 401, guest)
   }
   await call('/', 403, { headers: { 'X-Forwarded-Proto': 'http' } })
-  await call('/', 403, { headers: { host: 'other.onrender.com' } })
+  const rejectedHost = await call('/', 403, { headers: { host: 'other.onrender.com', authorization: '' } })
+  assert.equal(rejectedHost.headers['www-authenticate'], undefined)
+  assert.equal(rejectedHost.headers['x-robots-tag'], 'noindex, nofollow')
   await call('/api/properties', 403, { headers: { origin: 'https://other.example' } })
   await call('/api/missing', 404)
   await call('/assets/missing.js', 404)

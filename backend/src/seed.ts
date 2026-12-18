@@ -4,6 +4,10 @@ import { demoProperties } from './seed-data.js'
 import { Property } from './property.js'
 
 async function seed() {
+  if (process.env.DEPLOYMENT_ENV || process.env.RENDER || process.env.NODE_ENV === 'production'
+    || !/^mongodb:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/bodima$/.test(process.env.MONGODB_URI ?? '')) {
+    throw new Error('Demo seed requires the local development database.')
+  }
   await connectDatabase()
   await Property.init()
 

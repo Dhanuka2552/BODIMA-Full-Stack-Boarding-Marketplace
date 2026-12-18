@@ -58,22 +58,32 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
     }, 'Chrome startup')
     const targets = await fetch('http://127.0.0.1:' + port + '/json/list').then(response => response.json())
     socket = new WebSocket(targets.find(target => target.type === 'page').webSocketDebuggerUrl)
-    await once(socket, 'open')
+    await once(socket, 'open', { signal: AbortSignal.timeout(15000) })
     let sequence = 0
     const responses = new Map()
+    socket.addEventListener('close', () => {
+      for (const pending of responses.values()) pending.reject(new Error('Chrome disconnected'))
+      responses.clear()
+    })
     socket.addEventListener('message', ({ data }) => {
       const frame = JSON.parse(data)
       if (frame.method === 'Page.javascriptDialogOpening') void send('Page.handleJavaScriptDialog', { accept: true })
       const pending = responses.get(frame.id)
       if (!pending) return
+      clearTimeout(pending.timer)
       responses.delete(frame.id)
       if (frame.error) pending.reject(new Error(frame.error.message))
       else pending.resolve(frame.result)
     })
     function send(method, params = {}) {
       return new Promise((resolve, reject) => {
+        if (socket.readyState !== WebSocket.OPEN) return reject(new Error('Chrome unavailable'))
         const id = ++sequence
-        responses.set(id, { resolve, reject })
+        const timer = setTimeout(() => {
+          responses.delete(id)
+          reject(new Error('Chrome command timed out: ' + method))
+        }, 30000).unref()
+        responses.set(id, { resolve, reject, timer })
         socket.send(JSON.stringify({ id, method, params }))
       })
     }

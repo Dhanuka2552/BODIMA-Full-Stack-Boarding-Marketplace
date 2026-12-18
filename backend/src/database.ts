@@ -24,6 +24,10 @@ export function databaseTarget(env: NodeJS.ProcessEnv) {
     throw new DatabaseConfigError('uri')
   }
   if (url.pathname !== '/' + dbName) throw new DatabaseConfigError('database')
+  if (env.DEPLOYMENT_ENV === 'production' &&
+    (url.hostname !== env.PRODUCTION_ATLAS_HOST || /(^|[.-])staging([.-]|$)/i.test(url.hostname))) {
+    throw new DatabaseConfigError('profile')
+  }
   if ([...url.searchParams].some(([key, value]) => !(
     (key === 'retryWrites' && value === 'true') || (key === 'w' && value === 'majority')
     || (key === 'authSource' && value === 'admin') || key === 'appName'

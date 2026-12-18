@@ -7,6 +7,17 @@ import mongoose from 'mongoose'
 
 export function renderMode() {
   const env = process.env
+  if (env.DEPLOYMENT_ENV === 'production') {
+    // Public production runs only behind our loopback proxy. Never ungate a Render service.
+    const url = URL.parse(env.APP_ORIGINS ?? '')
+    if (env.NODE_ENV !== 'production' || env.RENDER || env.RENDER_EXTERNAL_URL || env.RENDER_SERVICE_ID
+      || env.STAGING_ACCESS_PASSWORD || env.PROPERTY_UPLOAD_DIR || env.HOST !== '127.0.0.1'
+      || env.TRUST_PROXY !== 'loopback' || !url || url.origin !== env.APP_ORIGINS || url.protocol !== 'https:'
+      || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(url.hostname)
+      || /(^|\.)(onrender\.com|example\.com|localhost|local|invalid)$|(^|[.-])staging([.-]|$)/i.test(url.hostname)
+      || env.JWT_SECRET === env.CLOUDINARY_API_SECRET) throw new Error('Invalid production profile.')
+    return false
+  }
   if (!env.RENDER && !env.RENDER_EXTERNAL_URL && env.TRUST_PROXY !== 'render'
     && !env.STAGING_ACCESS_PASSWORD && !env.CLOUDINARY_API_SECRET) return false
   if (env.NODE_ENV !== 'production' || env.DEPLOYMENT_ENV !== 'staging'

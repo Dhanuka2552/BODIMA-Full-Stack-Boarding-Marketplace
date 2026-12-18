@@ -1,0 +1,32 @@
+[Unit]
+Description=BODIMA production API
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=bodima-production
+Group=bodima-production
+WorkingDirectory=/opt/bodima/production/current/backend
+EnvironmentFile=/etc/bodima/production.env
+ExecStart=/usr/bin/env NODE_ENV=production DEPLOYMENT_ENV=production /usr/bin/node dist/index.js
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=40
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
