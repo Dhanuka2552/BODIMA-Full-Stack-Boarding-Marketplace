@@ -5,6 +5,9 @@ import type { RequestHandler, Response } from 'express'
 import multer from 'multer'
 import sharp from 'sharp'
 import { HttpError } from '../http-error.js'
+import { renderMode } from '../render.js'
+import { cloudOptions, cloudStorage } from './cloudinary.js'
+import { Property } from '../property.js'
 
 export const maxImages = 6
 const maxImageBytes = 4 * 1024 * 1024
@@ -18,6 +21,10 @@ function uploadDirectory() {
 }
 
 export async function checkUploadStorage() {
+  if (renderMode()) {
+    cloudOptions()
+    return
+  }
   const dir = process.env.PROPERTY_UPLOAD_DIR
   if (!dir || !path.isAbsolute(dir) || !(await stat(dir)).isDirectory()) {
     throw new Error('An existing absolute upload directory is required.')
@@ -35,7 +42,7 @@ const multipartImages = multer({
 }).array('images', maxImages)
 
 export const imageUpload: RequestHandler = (request, response, next) => {
-  if (activeUploads >= 4) return next(new HttpError(503, 'Uploads are busy. Please try again shortly.'))
+  if (activeUploads >= (renderMode() ? 1 : 4)) return next(new HttpError(503, 'Uploads are busy. Please try again shortly.'))
   activeUploads += 1
   let released = false
   function release() {
@@ -64,13 +71,46 @@ async function normalize(file: Express.Multer.File) {
   }
 }
 
+const localStorage = {
+  async write(name: string, image: Buffer) {
+    const output = await open(path.join(uploadDirectory(), name), 'wx', 0o600)
+    try {
+      try {
+        await output.writeFile(image)
+      } finally {
+        await output.close()
+      }
+    } catch (error) {
+      await removeImages([name])
+      throw error
+    }
+  },
+  remove: (name: string) => unlink(path.join(uploadDirectory(), name)),
+  send: sendLocalImage,
+}
+
+function storage() {
+  if (!renderMode()) return localStorage
+  return {
+    write: cloudStorage.write,
+    async remove(name: string) {
+      // A failed save can mean a lost acknowledgement. Keep referenced assets.
+      if (!await Property.exists({ 'images.filename': name })) await cloudStorage.remove(name)
+    },
+    async send(response: Response, name: string) {
+      response.send(await cloudStorage.read(name))
+    },
+  }
+}
+
 export async function removeImages(names: readonly string[]) {
+  const store = storage()
   await Promise.all(names.filter(name => generatedName.test(name)).map(async name => {
     try {
-      await unlink(path.join(uploadDirectory(), name))
+      await store.remove(name)
     } catch (error) {
       if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
-        console.error('Unable to remove a property image from local storage.')
+        console.error('Property image cleanup requires reconciliation.', name)
       }
     }
   }))
@@ -82,17 +122,13 @@ export async function saveImages(files: Express.Multer.File[]) {
   else await mkdir(uploadDirectory(), { recursive: true, mode: 0o700 })
 
   const names: string[] = []
+  const store = storage()
   try {
     for (const file of files) {
       const image = await normalize(file)
       const name = `${randomUUID()}.webp`
-      const output = await open(path.join(uploadDirectory(), name), 'wx', 0o600)
+      await store.write(name, image)
       names.push(name)
-      try {
-        await output.writeFile(image)
-      } finally {
-        await output.close()
-      }
     }
     return names
   } catch (error) {
@@ -106,6 +142,10 @@ export function sendImage(response: Response, filename: string) {
   response.type('webp')
   response.set('X-Content-Type-Options', 'nosniff')
   response.set('Cache-Control', 'private, no-store')
+  return storage().send(response, filename)
+}
+
+function sendLocalImage(response: Response, filename: string) {
   return new Promise<void>((resolve, reject) => {
     response.sendFile(filename, { root: uploadDirectory(), cacheControl: false }, error => {
       if (!error) return resolve()

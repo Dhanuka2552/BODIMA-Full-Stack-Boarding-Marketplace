@@ -21,7 +21,9 @@ if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env
 npm.cmd run seed --prefix backend
 ```
 
-The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. The development frontend uses `http://localhost:5000`. Production builds default to same-origin API requests. Use `VITE_API_BASE_URL=/` to override an existing local value for release builds. See the [Phase 13 runbook](docs/phase-13.md) for the Atlas, storage, loopback proxy and exact HTTPS origin requirements. Never publish local databases, uploads or an existing development build directory.
+The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. The development frontend uses `http://localhost:5000`. Production builds default to same-origin API requests. Use `VITE_API_BASE_URL=/` to override an existing local value for release builds. Never publish local databases, uploads or an existing development build directory.
+
+Phase 13 staging targets a single Render Free web service with managed TLS, a staging access challenge, Atlas M0 and authenticated Cloudinary images. See the [Phase 13 runbook](docs/phase-13.md) before using the [Render template](backend/deploy/render.yaml). Deployment requires separate approval. After both builds, run `node test/render.mjs` from `backend` with local MongoDB for the isolated staging tests.
 
 Generate a local JWT signing secret and set `JWT_SECRET` in `backend/.env` before starting the backend.
 

@@ -1,8 +1,12 @@
+import { initializeCounters } from './limits.js'
+import { writeSync } from 'node:fs'
 import { createApp } from './app.js'
+import { renderMode } from './render.js'
 import { authSecret } from './auth/router.js'
 import { AuthSession, User } from './auth/user.js'
 import mongoose from 'mongoose'
 import { connectDatabase } from './database.js'
+import { databaseDiagnostic } from './database-diagnostics.js'
 import { checkUploadStorage } from './owner/images.js'
 import { Property } from './property.js'
 import { Booking, Inquiry } from './requests/models.js'
@@ -13,6 +17,14 @@ const host = process.env.HOST || 'localhost'
 const port = Number(process.env.PORT || 5000)
 
 async function start() {
+  let render: boolean
+  try {
+    render = renderMode()
+  } catch {
+    console.error('Invalid Render staging profile.')
+    process.exitCode = 1
+    return
+  }
   if (process.env.NODE_ENV && !['production', 'development', 'test'].includes(process.env.NODE_ENV)) {
     console.error('Invalid NODE_ENV.')
     process.exitCode = 1
@@ -33,7 +45,7 @@ async function start() {
   }
 
   if (process.env.NODE_ENV === 'production') {
-    if (host !== '127.0.0.1' || process.env.TRUST_PROXY !== 'loopback') {
+    if (!render && (host !== '127.0.0.1' || process.env.TRUST_PROXY !== 'loopback')) {
       console.error('Production requires HOST=127.0.0.1 and TRUST_PROXY=loopback.')
       process.exitCode = 1
       return
@@ -51,19 +63,40 @@ async function start() {
   try {
     app = createApp()
   } catch {
-    console.error('Set APP_ORIGINS to comma-separated exact web origins (HTTPS in production).')
+    console.error('Check APP_ORIGINS, staging access and frontend build.')
     process.exitCode = 1
     return
   }
 
-  try {
-    await connectDatabase()
-    await Promise.all([User.init(), AuthSession.init(), Property.init(), Booking.init(), Inquiry.init(), Message.init(), Notification.init()])
-    console.log('MongoDB connected and indexes initialized.')
-  } catch {
-    console.error('MongoDB startup failed. Check the URI, access, and index configuration.')
+  const models = { User, AuthSession, Property, Booking, Inquiry, Message, Notification }
+  function failStartup(error: unknown, model?: keyof typeof models | 'RateCounter'): never {
+    const { stage, code } = databaseDiagnostic(error, model !== undefined)
+    // Only fixed labels and local model keys may reach the log. Flush before exiting.
+    const event = { event: 'database_startup_failed', stage, code, model }
+    writeSync(2, JSON.stringify(event) + '\n')
     process.exit(1)
   }
+
+  try {
+    await connectDatabase()
+  } catch (error) {
+    failStartup(error)
+  }
+  await Promise.all((Object.keys(models) as (keyof typeof models)[]).map(async name => {
+    try {
+      await models[name].init()
+    } catch (error) {
+      failStartup(error, name)
+    }
+  }))
+  if (process.env.NODE_ENV === 'production') {
+    try {
+      await initializeCounters()
+    } catch (error) {
+      failStartup(error, 'RateCounter')
+    }
+  }
+  console.log('MongoDB connected and indexes initialized.')
 
   const server = app.listen(port, host, (error?: Error) => {
     if (error) {

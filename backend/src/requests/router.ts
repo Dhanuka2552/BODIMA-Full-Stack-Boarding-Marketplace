@@ -1,5 +1,5 @@
 import express, { type RequestHandler } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { protectedLimit } from '../limits.js'
 import mongoose from 'mongoose'
 import { User } from '../auth/user.js'
 import { notificationEvent } from '../communication/events.js'
@@ -18,7 +18,7 @@ const jsonOnly: RequestHandler = (request, _response, next) => {
   next()
 }
 const json = [jsonOnly, express.json({ limit: '8kb' })]
-const mutationLimit = rateLimit({
+const mutationLimit = protectedLimit('requests', {
   windowMs: 15 * 60_000,
   limit: 40,
   keyGenerator: (_request, response) => response.locals.user.id,

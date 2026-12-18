@@ -7,6 +7,7 @@ import { createAuthRouter } from './auth/router.js'
 import { HttpError } from './http-error.js'
 import { checkUploadStorage, sendImage } from './owner/images.js'
 import { applicationOrigins } from './security.js'
+import { protectStaging, renderMode, serveFrontend } from './render.js'
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) return next(error)
@@ -40,6 +41,19 @@ export function createApp() {
   const allowedOrigins = applicationOrigins(production, process.env.APP_ORIGINS)
   const app = express()
   app.disable('x-powered-by')
+  const render = renderMode()
+  // Cover responses that terminate before CORS or routing, including the staging gate.
+  app.use((_request, response, next) => {
+    response.set({
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+    })
+    if (production) response.set('Strict-Transport-Security', 'max-age=31536000')
+    next()
+  })
+  if (render) protectStaging(app)
   if (production && process.env.TRUST_PROXY === 'loopback') {
     app.set('trust proxy', 'loopback')
     app.use((request, response, next) => {
@@ -55,13 +69,6 @@ export function createApp() {
     })
   }
   app.use((request, response, next) => {
-    response.set({
-      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-    })
-    if (production) response.set('Strict-Transport-Security', 'max-age=31536000')
     response.vary('Origin')
     const origin = request.get('Origin')
     if (origin) {
@@ -144,6 +151,7 @@ export function createApp() {
     await sendImage(response, filename)
   })
 
+  if (render) serveFrontend(app)
   app.use((_request, _response, next) => next(new HttpError(404, 'Route not found.')))
   app.use(handleError)
   return app

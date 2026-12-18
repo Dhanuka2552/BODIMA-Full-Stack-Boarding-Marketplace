@@ -1,6 +1,6 @@
 import express, { type Request } from 'express'
 import { deliverPropertyEvents } from '../communication/delivery.js'
-import { rateLimit } from 'express-rate-limit'
+import { protectedLimit } from '../limits.js'
 import mongoose from 'mongoose'
 import { isDeepStrictEqual } from 'node:util'
 import { HttpError } from '../http-error.js'
@@ -9,7 +9,7 @@ import { imageUpload, maxImages, removeImages, saveImages, sendImage } from './i
 import { parseProperty, retainedNames } from './validation.js'
 
 export const ownerProperties = express.Router()
-const mutationLimit = rateLimit({
+const mutationLimit = protectedLimit('owner', {
   windowMs: 15 * 60 * 1000,
   limit: 40,
   keyGenerator: (_request, response) => ownerId(response),

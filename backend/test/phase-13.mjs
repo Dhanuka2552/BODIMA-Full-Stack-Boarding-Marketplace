@@ -93,7 +93,7 @@ try {
     [{ TRUST_PROXY: 'true' }, /TRUST_PROXY/],
     [{ APP_ORIGINS: '*' }, /APP_ORIGINS/],
     [{ PROPERTY_UPLOAD_DIR: 'relative' }, /upload storage/],
-    [{ MONGODB_URI: 'invalid' }, /MongoDB startup failed/],
+    [{ MONGODB_URI: 'invalid' }, /"stage":"CONFIGURATION","code":"DB_URI_INVALID"/],
   ]) {
     const result = spawnSync(process.execPath, ['dist/index.js'], {
       env: { ...env, ...profile, JWT_SECRET: jwt, HOST: '127.0.0.1', TRUST_PROXY: 'loopback',

@@ -217,6 +217,12 @@ try {
     assert.deepEqual((await getActivity(tenantA)).favorites.map(item=>item.id),[demo._id])
     assert.deepEqual((await getActivity(tenantA)).recent.map(item=>item._id),[demo._id,secondDemo._id])
     assert.deepEqual(await getActivity(tenantB),{favorites:[],recent:[]})
+    const firstProfile = (await api('/auth/tenant/profile', { cookie: tenantA })).data.user
+    const secondProfile = (await api('/auth/tenant/profile?userId=' + firstProfile.id, { cookie: tenantB })).data.user
+    assert.notEqual(secondProfile.id, firstProfile.id)
+    assert.equal(secondProfile.email, 'second@example.test')
+    assert.deepEqual((await api('/auth/tenant/activity?userId=' + firstProfile.id, { cookie: tenantB })).data,
+      { favorites: [], recent: [] })
     console.log('PASS phase 8: normalized profiles, favorite deduplication, history order, session persistence and tenant isolation')
 
     await api(tenant+'/bookings',{status:401})
@@ -296,6 +302,15 @@ try {
     assert.equal((await updateListing({...updatedListing,isAvailable:false})).data.status,'published')
     if(process.argv.includes('--phase-10')) {
       assert.equal((await api('/auth/messages/'+inquiry,{cookie:tenantA})).data.canSend,true)
+      const threadPath = '/auth/messages/' + inquiry
+      assert.equal((await api(threadPath, { cookie: ownerA })).data.id, inquiry)
+      for (const cookie of [tenantB, ownerB]) {
+        assert.equal((await api('/auth/messages', { cookie })).data.total, 0)
+        await api(threadPath, { cookie, status: 404 })
+        await api(threadPath + '/messages', { method: 'POST', cookie, status: 404, body: { text: 'Outside participant' } })
+      }
+      assert.deepEqual((await api(threadPath, { cookie: tenantA })).data.messages, [])
+      console.log('PASS participant-only inquiry and conversation access for two owners and two tenants')
     }
     await api(publicProperty,{status:404})
     await book(tenantC,404)

@@ -1,0 +1,39 @@
+# Review only. Applying a Blueprint may immediately start a deployment.
+services:
+  - type: web
+    name: Bodima-staging
+    runtime: node
+    plan: free
+    region: singapore
+    branch: feature/production-deployment
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    buildCommand: npm ci --include=dev --prefix backend && npm ci --include=dev --prefix frontend && npm run build --prefix backend && npm run build --prefix frontend
+    startCommand: node backend/dist/index.js
+    envVars:
+      - key: NODE_VERSION
+        value: "24.x"
+      - key: NODE_ENV
+        value: production
+      - key: DEPLOYMENT_ENV
+        value: staging
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: render
+      - key: VITE_API_BASE_URL
+        value: "/"
+      - key: APP_ORIGINS
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: STAGING_ACCESS_PASSWORD
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
