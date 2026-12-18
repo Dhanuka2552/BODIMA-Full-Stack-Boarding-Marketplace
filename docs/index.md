@@ -2,6 +2,8 @@
 
 ## Project handbook · ව්‍යාපෘති අත්පොත
 
+**Current edition · නවතම සංස්කරණය** — Include [final completion, security, testing and staging](final-completion.md) after Phase 14. It supersedes older descriptions of missing request handling and support features. අවසාන පරිච්ඡේදයේ ගිණුම් ආරක්ෂාව, වාර්තා සහ සහාය සේවාව විස්තර කර ඇත.
+
 **Editorial order for PDF production.** Use this page for chapters 1–5, then [API reference](api.md), [operations and launch](phase-14.md), [policy drafts](launch-policies.md) and the evidence appendices below. Keep the English and Sinhala text together, preserve the draft labels, use a Sinhala-capable embedded font such as Noto Sans Sinhala and check glyphs, table wrapping, heading bookmarks and links in the exported PDF. Omit operator-only files and environment contents. No final PDF is asserted here.
 
 **සිංහල පිටපත සකස් කිරීම.** අරමුණු, භූමිකා, පද්ධති සැලැස්ම, දත්ත, සංවර්ධන ඉතිහාසය, API, මෙහෙයුම් සහ අනුමැතිය අවශ්‍ය ප්‍රතිපත්ති යන අනුපිළිවෙළට පරිච්ඡේද සකස් කරන්න. සිංහල අකුරු, පේළි බෙදීම සහ පිටු සබැඳි පරීක්ෂා කරන්න. මුරපද සහ උපස්ථ ඇතුළත් නොකරන්න.
@@ -39,6 +41,7 @@ React, Vite, strict TypeScript and Tailwind CSS render the interface. A browser 
 | messages | Inquiry, sender and recipient. Thread pagination and unread indexes. |
 | notifications | Recipient, in-app destination, timestamp and read state. Durable event IDs prevent duplicate delivery. |
 | rate_counters | Scoped keyed slots, hits and expiry. Transient. Recreate an empty collection with primary key and TTL after recovery. |
+| support_cases | Requester, category, optional listing or conversation reference, decision and reviewer. One open deletion request per account. |
 
 දත්ත සම්බන්ධතා පරිශීලක, දැන්වීම් සහ විමසීම් හඳුනාගැනීමේ අංක මත පදනම් වේ. දැන්වීමක් ඉවත් කළ පසුත් ඉතිහාස තොරතුරු පැවතිය හැකිය. ප්‍රතිසාධනයේදී අදාළ සම්බන්ධතා පරීක්ෂා කරන්න. තාවකාලික ඉල්ලීම් ගණක හිස්ව නැවත සාදන්න.
 
@@ -64,5 +67,6 @@ Use short-lived feature branches from synchronized develop. Inspect the diff and
 | 12 | [Security and regression evidence · ආරක්ෂක පරීක්ෂණ](phase-12.md) |
 | 13 | [Private staging and recovery · පරීක්ෂණ පරිසරය](phase-13.md) |
 | 14 | [Launch, operations and limitations · දියත් කිරීම සහ නඩත්තුව](phase-14.md) |
+| Final | [Account security, support, final checks · ගිණුම් ආරක්ෂාව සහ සහාය](final-completion.md) |
 
 Historical chapters describe their own dates and scope. Follow Phase 14 for the current production proposal and [README](../README.md) for local setup.

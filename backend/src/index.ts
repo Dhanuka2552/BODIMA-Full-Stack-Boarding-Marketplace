@@ -1,4 +1,5 @@
 import { initializeCounters } from './limits.js'
+import { SupportCase } from './support.js'
 import { writeSync } from 'node:fs'
 import { createApp } from './app.js'
 import { renderMode } from './render.js'
@@ -68,7 +69,7 @@ async function start() {
     return
   }
 
-  const models = { User, AuthSession, Property, Booking, Inquiry, Message, Notification }
+  const models = { User, AuthSession, Property, Booking, Inquiry, Message, Notification, SupportCase }
   function failStartup(error: unknown, model?: keyof typeof models | 'RateCounter'): never {
     const { stage, code } = databaseDiagnostic(error, model !== undefined)
     // Only fixed labels and local model keys may reach the log. Flush before exiting.

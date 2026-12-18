@@ -117,6 +117,7 @@ function Thread({ id }: { id: string }) {
     {data && <div className="auth-card mt-4 max-w-2xl">
       {!data.propertyExists && <p className="mb-3 text-sm text-muted">The property was removed. Conversation history remains available.</p>}
       <p className="mb-3 text-sm text-muted">{data.unread} unread {data.unread === 1 ? 'message' : 'messages'}</p>
+      <Link className="text-sm text-brand-accent underline" to={'/support?conversation=' + id}>Report this user</Link>
       {readError && <LoadError message={readError} retry={reload} />}
       <ol className="space-y-3" aria-label="Conversation messages">
         <MessageEntry label={user?.role === 'tenant' ? 'You · Inquiry' : 'Tenant · Inquiry'} text={data.question} date={data.createdAt} />

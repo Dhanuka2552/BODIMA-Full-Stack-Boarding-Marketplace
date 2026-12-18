@@ -30,6 +30,9 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
   const [error, setError] = useState('')
 
   if (auth.user) {
+    if (typeof from === 'string' && /^\/support(?:\?(property|conversation)=[a-f\d]{24})?$/i.test(from)) {
+      return <Navigate to={from} replace />
+    }
     if (typeof from === 'string' && (from === '/notifications' || /^\/messages(?:\/[a-f\d]{24})?$/i.test(from))) {
       return <Navigate to={from} replace />
     }
@@ -116,6 +119,10 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
               {pending ? 'Please wait…' : registration ? 'Create account' : 'Log in'} <ArrowRight size={17} aria-hidden="true" />
             </button>
           </form>
+          {!registration && location.search === '?changed=1' && <p role="status">Password updated. Sign in again.</p>}
+          <Link className="mt-4 inline-block text-sm text-brand-accent underline" to={registration ? '/policies' : '/recovery'}>
+            {registration ? 'Review draft policies and guidelines' : 'Forgot password?'}
+          </Link>
           <p className="mt-5 text-sm text-muted">
             {registration ? 'Already have an account? ' : 'New to BODIMA? '}
             <Link className="font-semibold text-brand-accent underline underline-offset-4" to={registration ? '/login' : '/register'} state={location.state}>{registration ? 'Log in' : 'Create an account'}</Link>

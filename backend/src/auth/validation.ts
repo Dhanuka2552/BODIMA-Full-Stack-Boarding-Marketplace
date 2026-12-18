@@ -8,7 +8,7 @@ function bodyObject(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>
 }
 
-function readEmail(value: unknown) {
+export function readEmail(value: unknown) {
   const email = typeof value === 'string' ? value.trim().toLowerCase() : ''
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new HttpError(400, 'Enter a valid email address.')
@@ -16,7 +16,7 @@ function readEmail(value: unknown) {
   return email
 }
 
-function readPassword(value: unknown) {
+export function readPassword(value: unknown) {
   if (typeof value !== 'string' || !value || Buffer.byteLength(value) > 72) {
     throw new HttpError(400, 'Enter a password up to 72 UTF-8 bytes.')
   }

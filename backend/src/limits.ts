@@ -6,6 +6,7 @@ import mongoose from 'mongoose'
 type Counter = { _id: string, hits: number, expiresAt: Date }
 type Policy = Partial<Options> & { windowMs: number, limit: number }
 type Scope = 'gate' | 'login' | 'register' | 'owner' | 'tenant' | 'requests' | 'communication'
+  | 'recovery' | 'reset' | 'security' | 'support' | 'review'
 
 function counters() {
   const { db, readyState } = mongoose.connection

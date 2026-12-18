@@ -164,6 +164,8 @@ export function SiteFooter() {
           <h2>Account</h2>
           <Link to="/account">Your BODIMA account</Link>
           <Link to="/notifications">Notifications</Link>
+          <Link to="/support">Support and reports</Link>
+          <Link to="/policies">Policies and guidelines</Link>
         </nav>
       </div>
       <p className="premium-footer-bottom">BODIMA · Sri Lanka</p>
@@ -184,7 +186,8 @@ export function SiteFooter() {
           <div className="grid content-start gap-2 text-sm text-muted">
             <h2 className="font-semibold text-ink">Account &amp; contact</h2>
             <Link className="hover:underline" to="/account">Your BODIMA account</Link>
-            <p>Support email and phone details will be published at launch.</p>
+            <Link className="hover:underline" to="/support">Support and reports</Link>
+            <Link className="hover:underline" to="/policies">Policies and guidelines</Link>
           </div>
         </div>
         <p className="mt-8 border-t border-line pt-5 text-xs text-muted">BODIMA · Sri Lanka</p>

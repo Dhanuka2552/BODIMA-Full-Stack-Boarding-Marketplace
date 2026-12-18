@@ -49,6 +49,7 @@ jobs:
         working-directory: backend
         run: |
           node test/phase-14.mjs
+          node test/completion.mjs
           node test/database-diagnostics.mjs
           node test/render.mjs
           node test/limits.mjs
