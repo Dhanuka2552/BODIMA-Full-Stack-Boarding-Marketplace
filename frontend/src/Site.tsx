@@ -23,6 +23,12 @@ export function Site() {
   </NotificationsProvider>
 }
 
+const pageNames: Record<string, string> = {
+  properties: 'Property details', login: 'Sign in', register: 'Create an account',
+  account: 'My account', notifications: 'Notifications', messages: 'Messages',
+  tenant: 'Tenant dashboard', owner: 'Owner dashboard', admin: 'Administration',
+}
+
 function SiteRoutes() {
   const { pathname, hash } = useLocation()
   const page = useRef<HTMLDivElement>(null)
@@ -40,6 +46,12 @@ function SiteRoutes() {
       animation.cancel()
       preference.removeEventListener('change', respectMotion)
     }
+  }, [pathname])
+
+  useEffect(() => {
+    const section = pathname.split('/')[1].toLowerCase()
+    const title = Object.hasOwn(pageNames, section) ? pageNames[section] : 'Page not found'
+    document.title = pathname === '/' ? 'BODIMA | Find your second home.' : title + ' | BODIMA'
   }, [pathname])
 
   useEffect(() => {

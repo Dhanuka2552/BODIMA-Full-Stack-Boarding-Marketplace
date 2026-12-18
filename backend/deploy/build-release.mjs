@@ -31,7 +31,7 @@ for (const entry of await readdir(web, { recursive: true, withFileTypes: true })
   if (entry.isDirectory()) continue
   const file = resolve(entry.parentPath, entry.name)
   const relative = file.slice(web.length + 1).replaceAll('\\', '/')
-  if (!entry.isFile() || !/^(index\.html|assets\/[\w.-]+\.(js|css|woff2?)|images\/(battaramulla|colombo|hero|kottawa|maharagama|malabe|nugegoda)\.webp)$/.test(relative)) {
+  if (!entry.isFile() || !/^(index\.html|favicon\.svg|assets\/[\w.-]+\.(js|css|woff2?)|images\/(battaramulla|colombo|hero|kottawa|maharagama|malabe|nugegoda)\.webp)$/.test(relative)) {
     throw Error('Unexpected public build file. Review before releasing.')
   }
   if (entry.name.endsWith('.js') && (await readFile(file)).includes('localhost:5000')) {

@@ -16,12 +16,16 @@ const mimeFormats = new Map([['image/jpeg', 'jpeg'], ['image/png', 'png'], ['ima
 const generatedName = /^[0-9a-f-]{36}\.webp$/
 let activeUploads = 0
 
+function useCloudStorage() {
+  return renderMode() || process.env.DEPLOYMENT_ENV === 'production'
+}
+
 function uploadDirectory() {
   return path.resolve(process.env.PROPERTY_UPLOAD_DIR || 'uploads/properties')
 }
 
 export async function checkUploadStorage() {
-  if (renderMode()) {
+  if (useCloudStorage()) {
     cloudOptions()
     return
   }
@@ -42,7 +46,7 @@ const multipartImages = multer({
 }).array('images', maxImages)
 
 export const imageUpload: RequestHandler = (request, response, next) => {
-  if (activeUploads >= (renderMode() ? 1 : 4)) return next(new HttpError(503, 'Uploads are busy. Please try again shortly.'))
+  if (activeUploads >= (useCloudStorage() ? 1 : 4)) return next(new HttpError(503, 'Uploads are busy. Please try again shortly.'))
   activeUploads += 1
   let released = false
   function release() {
@@ -90,7 +94,7 @@ const localStorage = {
 }
 
 function storage() {
-  if (!renderMode()) return localStorage
+  if (!useCloudStorage()) return localStorage
   return {
     write: cloudStorage.write,
     async remove(name: string) {

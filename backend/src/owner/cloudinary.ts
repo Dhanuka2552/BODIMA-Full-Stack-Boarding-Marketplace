@@ -14,7 +14,9 @@ function publicId(name: string) {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.webp$/.test(name)) {
     throw new HttpError(404, 'Image not found.')
   }
-  return 'bodima/staging/properties/' + name.slice(0, -5)
+  const stage = process.env.DEPLOYMENT_ENV
+  if (stage !== 'production' && stage !== 'staging') throw new Error('Missing image environment.')
+  return 'bodima/' + stage + '/properties/' + name.slice(0, -5)
 }
 
 export const cloudStorage = {

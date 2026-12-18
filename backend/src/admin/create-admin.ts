@@ -18,13 +18,13 @@ async function createAdmin() {
   if (await User.exists({ email: profile.email })) throw new HttpError(409, 'That email is already registered. Existing accounts were retained.')
   const passwordHash = await hashPassword(password)
   await User.create({ ...profile, passwordHash, role: 'admin' })
-  console.log('Local administrator account created.')
+  console.log('Administrator account created.')
 }
 
 createAdmin().catch((error: unknown) => {
   if (error instanceof HttpError) console.error(error.message)
   else if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
     console.error('That email is already registered. Existing accounts were retained.')
-  } else console.error('Unable to create an administrator. Check the local database configuration.')
+  } else console.error('Unable to create an administrator. Check the database configuration.')
   process.exitCode = 1
 }).finally(() => mongoose.disconnect())

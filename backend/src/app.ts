@@ -65,6 +65,9 @@ export function createApp() {
         }
       })
       if (!request.secure) return next(new HttpError(403, 'HTTPS required.'))
+      if (process.env.DEPLOYMENT_ENV === 'production' && 'https://' + request.get('host') !== process.env.APP_ORIGINS) {
+        return next(new HttpError(403, 'Host is not allowed.'))
+      }
       next()
     })
   }

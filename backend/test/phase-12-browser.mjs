@@ -31,6 +31,8 @@ export async function verifyPremiumUI({ send, run, goto, see, click, fill, viewp
   await viewport(1440, 900, false)
   await goto('/')
   await see('Featured boardings')
+  assert.equal(await run(() => document.title), 'BODIMA | Find your second home.')
+  assert.equal(await run(() => document.querySelector('link[rel="icon"]')?.getAttribute('href')), '/favicon.svg')
   await run(() => Promise.all([
     document.fonts.ready, document.querySelector('.premium-hero-photo img').decode(),
   ]).then(() => true))
@@ -115,6 +117,7 @@ export async function verifyPremiumUI({ send, run, goto, see, click, fill, viewp
   assert.equal(await run(() => window.entryCount), 0)
   await click('Log in', '#main-navigation a')
   await see('Welcome back')
+  await until(() => run(() => document.title === 'Sign in | BODIMA'), 'login page title')
   assert.equal(await run(() => window.entryCount), 1)
   assert.ok(await run(() => window.previousHeader === document.querySelector('header')))
   assert.equal(await run(() => document.querySelector('#main-navigation a[aria-current="page"]').pathname), '/login')

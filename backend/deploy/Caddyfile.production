@@ -13,5 +13,7 @@ import site.caddy
 # Replace the reserved hostname and match APP_ORIGINS before activation.
 app.example.com {
 	header Strict-Transport-Security "max-age=31536000"
+	@private path /api/* /account /admin /admin/* /tenant /owner /messages /messages/* /notifications /login /register
+	header @private X-Robots-Tag "noindex, nofollow"
 	import bodima /opt/bodima/production/current/frontend/dist 5000
 }
