@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import express, { type CookieOptions, type Request, type RequestHandler, type Response } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { protectedLimit } from '../limits.js'
 import jwt, { type JwtPayload } from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import { adminRouter } from '../admin/router.js'
@@ -79,7 +79,7 @@ function publicUser(user: InstanceType<typeof User>) {
 }
 
 function mutationLimit(limit: number, skipSuccessfulRequests = false) {
-  return rateLimit({
+  return protectedLimit(skipSuccessfulRequests ? 'login' : 'register', {
     windowMs: 15 * 60 * 1000,
     limit,
     skipSuccessfulRequests,

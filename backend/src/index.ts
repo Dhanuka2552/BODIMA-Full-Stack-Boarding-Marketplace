@@ -1,3 +1,4 @@
+import { initializeCounters } from './limits.js'
 import { writeSync } from 'node:fs'
 import { createApp } from './app.js'
 import { renderMode } from './render.js'
@@ -68,7 +69,7 @@ async function start() {
   }
 
   const models = { User, AuthSession, Property, Booking, Inquiry, Message, Notification }
-  function failStartup(error: unknown, model?: keyof typeof models): never {
+  function failStartup(error: unknown, model?: keyof typeof models | 'RateCounter'): never {
     const { stage, code } = databaseDiagnostic(error, model !== undefined)
     // Only fixed labels and local model keys may reach the log. Flush before exiting.
     const event = { event: 'database_startup_failed', stage, code, model }
@@ -88,6 +89,13 @@ async function start() {
       failStartup(error, name)
     }
   }))
+  if (process.env.NODE_ENV === 'production') {
+    try {
+      await initializeCounters()
+    } catch (error) {
+      failStartup(error, 'RateCounter')
+    }
+  }
   console.log('MongoDB connected and indexes initialized.')
 
   const server = app.listen(port, host, (error?: Error) => {

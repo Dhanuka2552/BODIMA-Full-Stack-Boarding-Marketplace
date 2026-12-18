@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt'
 import express from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { protectedLimit } from '../limits.js'
 import mongoose from 'mongoose'
 import { User } from '../auth/user.js'
 import { profileInput } from '../auth/validation.js'
@@ -12,7 +12,7 @@ export const tenantRouter = express.Router()
 
 const favoriteLimit = 200
 const recentLimit = 10
-const profileLimit = rateLimit({
+const profileLimit = protectedLimit('tenant', {
   windowMs: 15 * 60_000,
   limit: 10,
   keyGenerator: (_request, response) => response.locals.user.id,

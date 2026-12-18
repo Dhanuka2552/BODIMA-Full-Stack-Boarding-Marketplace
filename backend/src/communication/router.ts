@@ -1,5 +1,5 @@
 import express, { type RequestHandler } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { protectedLimit } from '../limits.js'
 import { HttpError } from '../http-error.js'
 import { Property } from '../property.js'
 import { Inquiry } from '../requests/models.js'
@@ -17,7 +17,7 @@ const jsonOnly: RequestHandler = (request, _response, next) => {
   next()
 }
 const json = [jsonOnly, express.json({ limit: '16kb' })]
-const sendLimit = rateLimit({
+const sendLimit = protectedLimit('communication', {
   windowMs: 60_000,
   limit: 20,
   keyGenerator: (_request, response) => response.locals.user.id,

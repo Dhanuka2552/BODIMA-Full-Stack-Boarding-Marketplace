@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express, { type Express } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { protectedLimit } from './limits.js'
 import mongoose from 'mongoose'
 
 export function renderMode() {
@@ -39,7 +39,7 @@ export function protectStaging(app: Express) {
       || 'https://' + req.get('host') !== process.env.APP_ORIGINS) return res.sendStatus(403)
     next()
   })
-  const failures = rateLimit({ windowMs: 900000, limit: 20, legacyHeaders: false })
+  const failures = protectedLimit('gate', { windowMs: 900000, limit: 20, legacyHeaders: false })
   app.use((req, res, next) => {
     const supplied = Buffer.from(req.get('authorization') ?? '')
     if (supplied.length === expected.length && timingSafeEqual(supplied, expected)) {

@@ -2,7 +2,34 @@
 
 ## Private Render staging — 18 December 2026
 
-**Development paused after Step 42.** Cloud backup and isolated recovery verification are complete. Resume Phase 13 at Step 43, persistent rate limiting. Phase 14 remains pending.
+### Steps 43–44 — persistent rate limiting and GitHub checkpoint
+
+**PASS locally and on the live challenge. BLOCKED distinct live 403 verification.** Verified clean `feature/production-deployment` at `0f1d141` against GitHub before editing. The deployed baseline remains `626586e`. No deployment or changes to staging data. Phase 14 and launch remain pending.
+
+#### Conditional Atlas M0 capacity and controls
+
+The [Atlas Free limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) include 0.5 GB for data and indexes, 100 operations/s and 10 GB each direction per rolling seven days. The Step 42 inventory below supports a low-volume single-instance trial on existing M0. No additional service, credentials, database role or pool is needed. Live cluster-wide headroom was not measured. Before deployment check Atlas usage, reserve at least 60 MB for counters and indexes and confirm traffic headroom. At 2 KB per exchange, even 10/s sustained would transfer about 12 GB in a week. Monitor bytes, throttling, latency, 429s and 503s. Pause rollout if headroom is insufficient.
+
+Production keeps each existing memory check first and adds one atomic MongoDB update per admitted attempt for failed staging challenges, login, registration, profile changes, property changes, booking/inquiry mutations and message sends. Existing IP grouping, account keys, thresholds and windows remain. Successful login refunds match the exact expiry and fail conservatively. Development stays memory-only.
+
+- `rate_counters` holds only a scoped slot, saturated count and expiry. A domain-separated HMAC-SHA256 with the existing JWT secret maps each key into 16,384 slots per policy. Seven policies cap storage at 114,688 documents even if cleanup stalls. Allowing 512 bytes per document including indexes gives 56 MiB as a planning estimate. Collisions share quota and can cause false denials. Key rotation changes mappings. Local windows can extend denials after restarts.
+- MongoDB server time resets expired windows inside the update. The [TTL index](https://www.mongodb.com/docs/manual/core/index-ttl/) removes stale rows asynchronously. Index failure stops startup. A per-process bucket allows 32 initial attempts and refills at 10/s plus at most one refund per successful login. This bounds admission, not all application traffic or TTL work. Distributed traffic can exhaust this shared budget. Database errors, two-second operation timeouts or exhausted admission return 503 with Retry-After. Quota violations return 429.
+
+#### Evidence and open checks
+
+Both builds, frontend lint and backend ESLint passed. From backend, `node test/limits.mjs` used a unique loopback database and removed it. Eight concurrent requests through two independent memory limiters yielded four admissions and four 429s. A fresh Node process still returned 429. Verified stored fields, saturation, expired window reuse, login refund, disconnected 503, reconnect and physical TTL deletion. `node test/database-diagnostics.mjs` passed after moving counter initialization after existing model checks. `node test/render.mjs` passed proxy, challenge, throttle, early header, CSRF, session, owner isolation and simulated image checks. Reused prior backup, mobile, restart and regression evidence.
+
+**BODIMA-S13-01 — partial live verification, 18 December 2026.** Exactly two anonymous HTTPS GET requests to https://bodima-staging.onrender.com/ returned 401 with `WWW-Authenticate: Basic realm="BODIMA staging"`. At 12:26:11 UTC the normal forwarded protocol was https. At 12:26:12 UTC the client supplied X-Forwarded-Proto http over HTTPS to exercise early rejection. Both responses carried HSTS `max-age=31536000` and CSP `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`. The challenge passed. The second probe also reached the challenge, so the distinct Express 403 remains verified only locally. No further requests were made.
+
+#### Rollback verification plan — approval required
+
+1. Confirm auto-deploy is off, record the current release, health, headers and read-only synthetic record and image checks. Check that recovery tooling treats the new volatile collection separately from the seven business collections. Preserve the existing encrypted archive.
+2. On startup failures, unexpected denials or sustained database pressure, stop rollout. With approval restore only the previous Render application revision `626586e` with unchanged environment and database. Leave counters and TTL intact. Previous code ignores them and loses shared protection.
+3. Repeat health, challenge, header, session, read-only record and private image checks against the baseline. Inspect sanitized errors. Keep staging private and halt on mismatch. Never restore over live data to address an application fault.
+
+Offline WebP recovery does not prove Cloudinary backup retention, version recovery, authenticated re-upload, asset identifiers or signed delivery. Provider-side recovery remains untested. With separate approval use an isolated namespace and disposable database, prevent overwrites, map recovered identifiers, compare bytes and verify authorized delivery and anonymous denial. Keep the single-device archive risk open.
+
+**සිංහල සාරාංශය** — දේශීය පරීක්ෂණවලදී සේවාව නැවත ආරම්භ කළත් ඉල්ලීම් සීමා රැකුණි. කල් ඉකුත් වූ ගණක ඉවත් විය. දත්ත සමුදාය අක්‍රිය වූ විට ඉල්ලීම් ආරක්ෂිතව නතර විය. සජීවී 401 ප්‍රතිචාර දෙකෙහිම CSP සහ HSTS තහවුරු විය. 403 ප්‍රතිචාරය තහවුරු වූයේ දේශීයව පමණි. යෙදවීමක් සිදු කළේ නැත.
 
 ### Recovery checkpoint — 626586e
 
