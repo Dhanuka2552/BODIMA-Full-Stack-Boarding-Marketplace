@@ -2,6 +2,29 @@
 
 ## Private Render staging — 18 December 2026
 
+**Development paused after Step 42.** Cloud backup and isolated recovery verification are complete. Resume Phase 13 at Step 43, persistent rate limiting. Phase 14 remains pending.
+
+### Recovery checkpoint — 626586e
+
+**PASS — encrypted export and isolated offline recovery.** Both staging inventories matched across reads. The 351,506-byte AES-256-GCM archive passed SHA-256 readback and authentication. Archive SHA-256 is `2fe8b125613f2b01a4442cdbca6ca98ffbdafbacbc1fe9e1fba74f7c84a92e91`. The first relationship check used an incorrect role literal. After correcting the private verification utility to match `property_owner`, a fresh offline restore using the saved passphrase exited 0. No source records were changed.
+
+| Collection | Matching documents | Matching indexes |
+|---|---:|---:|
+| auth_sessions | 0 | 3 |
+| bookings | 1 | 6 |
+| inquiries | 1 | 4 |
+| messages | 0 | 4 |
+| notifications | 5 | 3 |
+| properties | 2 | 8 |
+| users | 5 | 2 |
+| Total | 14 | 30 |
+
+All 15 checked references resolved. Both authenticated originals (255,840 bytes combined) matched the property references, passed SHA-256 comparison and decoded as WebP from isolated files. The temporary database and scratch files were removed. Empty collections verified structure only. The archive remains on one operator device. Off-device recovery, provider re-import and live rollback were not exercised.
+
+**සිංහල සාරාංශය** — සංකේතනය කළ උපස්ථයෙන් වෙනම පරිසරයකට දත්ත සාර්ථකව ප්‍රතිසාධනය කළෙමු. ලේඛන 14, දර්ශක 30, සම්බන්ධතා 15 සහ ඡායාරූප දෙකම තහවුරු විය. මුල් දත්ත වෙනස් කළේ නැත. වෙනත් උපාංගයක උපස්ථ පිටපතක් තැබීම තවමත් අවශ්‍ය වේ.
+
+Operator confirmed deployment, mobile checks 8/8 and restart persistence 8/8. A fresh HTTPS GET of `/api/health` returned 200, HSTS `max-age=31536000` and CSP `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`. This supersedes the earlier health finding only. Verify the challenge and early errors separately before closing BODIMA-S13-01.
+
 The operator confirmed successful Atlas connection and index initialization, 12/12 functionality checks, 9/9 role checks and 3/3 session invalidation checks. Phase 13 remains active. Phase 14 and public launch are pending.
 
 ### BODIMA-S13-01 — local correction
@@ -115,7 +138,18 @@ The existing six-file, 4 MiB per file and 16 megapixel checks precede WebP conve
 
 Freeze staging writes and stop workers before reconciliation. Compare authenticated IDs with all staging image filenames and the last verified inventory. Review uncertain upload and cleanup logs. Retry only confirmed unreferenced staging IDs with an authenticated server-side destroy and invalidation after verifying ownership and backup. Never delete by prefix or accept browser-supplied IDs. No automatic orphan sweep runs.
 
-Before changes, record the verified release ID and export only synthetic staging data using mongodump with protected configuration. Export corresponding authenticated originals with IDs, type, hashes and references through the authorized server-side SDK. Encrypt coordinated copies outside Render with keys stored separately. Test restoration to an isolated empty database and separate test product environment. Compare counts, indexes, hashes, permissions and booking uniqueness before restarting workers. Never restore over an active database or use original local backups. For rollback, suspend traffic and redeploy the last verified gate-protected compatible revision with matching settings. If none exists, keep the service stopped. Rotate credentials and invalidate restored sessions before reopening.
+#### Recovery drill and rollback
+
+1. Record the release and UTC time. Arrange a quiet window including background writers. Use a fresh operator-only directory outside Git and Render for each run. Enter staging credentials only at masked prompts. Check the Atlas staging hostname, TLS, admin authentication source and exact database `bodima_staging`. Use the existing limited access. Never substitute a local environment file.
+2. Export raw BSON records in ID order with collection and index definitions. Match property filenames to the authenticated Cloudinary inventory under `bodima/staging/properties/`. Fetch signed originals server-side, verify byte sizes, decode WebP and record SHA-256 per image. Repeat database and provider inventories. Reject differences and reconcile under review. Matching reads reduce drift risk but cannot guarantee an atomic cross-provider snapshot.
+3. Encrypt the combined archive with AES-256-GCM using a fresh salt and nonce and a separate password-manager passphrase. Retain the SHA-256 separately from the archive and verify it before recovery. Keep a second approved encrypted copy off-device before relying on this for disaster recovery. Preserve the recovery utility with the copy. Treat even synthetic sessions and hashes as private.
+4. For this drill the operator-local Node 24 utility uses the backend dependencies and Windows MongoDB 8.3. Run the reviewed `masked.ps1` alongside `recover.cjs`, `snapshot.bd13` and `snapshot.bd13.sha256` in the private directory. Verify all files first. Presence of the archive selects offline restore. Enter the backup passphrase twice. Format is BD13 magic, 16-byte salt, 12-byte nonce, 16-byte GCM tag and ciphertext. Derive 32 bytes with scrypt (N=131072, r=8, p=1). Authenticated UTF-8 JSON carries base64 BSON and image bytes. Stop on any checksum or authentication failure.
+5. Restore only into an empty disposable authenticated loopback process with TTL expiry paused and workers disconnected. Rebuild secondary indexes including partial unique booking constraints. Compare sorted BSON, counts and index specs, validate roles and references, and read back isolated WebP files against the manifest. Retain only sanitized evidence and the encrypted backup. This local drill cannot validate a Cloudinary re-upload or a new Atlas environment.
+6. For rollback, suspend writes and workers with approval. Preserve the current state separately. Confirm schema and storage compatibility before manually selecting the last verified gate-protected release. If incompatible, stay offline and recover into separate approved targets with authenticated images and overwrite disabled. Reconcile intervening writes, rotate affected secrets and invalidate restored sessions before switching. Verify health, gate, roles and image privacy before reopening. Never overwrite the source or silently discard newer writes.
+
+#### Monitoring
+
+Assign an operator to review Render health failures, restarts, 5xx and 429 trends, Atlas storage and connections, Cloudinary quotas, image errors and backup age. Check health and security headers after every deployment. Review alerts daily and run a recovery drill before schema changes and at least monthly. On persistent failure pause changes, preserve sanitized evidence and follow the rollback procedure. Use existing dashboards and manual checks within free allowances. No continuous monitor or backup schedule was installed.
 
 ### Final checkpoint verification — 17 December 2026
 
