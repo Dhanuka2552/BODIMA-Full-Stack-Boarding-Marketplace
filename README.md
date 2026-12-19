@@ -1,65 +1,100 @@
-# BODIMA
+# 🏠 BODIMA — Find Your Second Home
 
-**Find your second home.**
+A full-stack boarding and accommodation marketplace designed
+to help university students and working professionals find
+suitable accommodation in Sri Lanka.
 
-BODIMA is a Sri Lankan boarding accommodation marketplace for university students and working professionals. The homepage loads public listings from an Express API backed by MongoDB. Property owners can manage their own submissions and photos. Favorites are held in the current page session.
+## 🌐 Live Demo
 
-## Requirements
+[Visit BODIMA Website](https://bodima-staging.onrender.com)
 
-- Node.js 24 and npm
-- Git for version control
-- A running local MongoDB Community Server on port 27017
+Deployed on Render with MongoDB Atlas and Cloudinary.
 
-## Install and configure
+> Live private staging — authorized access required.
 
-From the repository root in PowerShell:
+## ✨ Features
 
-```powershell
-npm ci --prefix frontend
+- Advanced property search and filtering
+- Tenant, Property Owner and Admin dashboards
+- JWT authentication and role-based access control
+- Property management and administrator approvals
+- Booking requests and availability management
+- Favorites and recently viewed properties
+- Private messaging and notifications
+- User reporting and support management
+- Responsive desktop and mobile interfaces
+
+## 🛠️ Tech Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express.js, TypeScript |
+| Database | MongoDB, MongoDB Atlas |
+| Image Storage | Cloudinary |
+| Cloud Hosting | Render |
+| CI & Version Control | GitHub Actions, Git |
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    A[React Frontend] --> B[Express REST API]
+    B --> C[MongoDB Atlas]
+    B --> D[Cloudinary]
+```
+
+## 🔐 Security
+
+- Secure authentication and session management
+- Role-based authorization
+- HTTPS, CSP, HSTS and CSRF protection
+- Persistent rate limiting
+- Authenticated image storage
+- Encrypted backup and recovery
+
+## 🚀 Getting Started
+
+```bash
+git clone https://github.com/Dhanuka2552/Bodima.git
+cd Bodima
+git switch develop
 npm ci --prefix backend
-if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
-npm.cmd run seed --prefix backend
+npm ci --prefix frontend
 ```
 
-The example URI connects to `mongodb://127.0.0.1:27017/bodima`. The seed adds missing demo listings and can be rerun safely. Keep `backend/.env` local. For a future Atlas connection, set `MONGODB_URI` there and use the `bodima` database. The frontend uses `http://localhost:5000` by default and accepts `VITE_API_BASE_URL` for a different API base URL.
+Configure the local environment using the repository
+configuration templates.
 
-Generate a local JWT signing secret and set `JWT_SECRET` in `backend/.env` before starting the backend.
+Start the backend and frontend in separate terminals.
 
-```powershell
-node -p "require('node:crypto').randomBytes(32).toString('hex')"
-```
-
-## Run locally
-
-Start each app in a separate terminal from the repository root:
-
-```powershell
+```bash
+npm run dev --prefix backend
 npm run dev --prefix frontend
 ```
 
-```powershell
-npm run dev --prefix backend
-```
+Frontend: http://localhost:5173
 
-Open [the marketplace homepage](http://localhost:5173) and [the API health endpoint](http://localhost:5000/api/health). When MongoDB is connected, the health response is `{"status":"ok","service":"bodima-api","database":"connected"}`. The frontend can start independently and displays a retry option if the API is unavailable.
+## ✅ Project Status
 
-To try property management, register with the **Property owner** account type, open [the owner dashboard](http://localhost:5173/owner), and add a listing with at least one JPEG, PNG, or WebP photo. New and edited listings remain pending approval. The default local photo directory is `backend/uploads/properties/`. Set `PROPERTY_UPLOAD_DIR` in the backend environment to use a different writable directory.
+- Full-stack development — Completed
+- Automated and manual testing — Passed
+- Private cloud staging deployment — Live
+- GitHub Actions CI — Passed
+- Encrypted backup and recovery — Verified
 
-## Build
+Public commercial launch remains pending.
 
-```powershell
-npm run lint --prefix frontend
-& frontend/node_modules/.bin/eslint.cmd --config frontend/eslint.config.js backend/src
-npm run build --prefix frontend
-npm run build --prefix backend
-```
+## 👨‍💻 Developer
 
-The frontend and backend each produce a `dist/` directory. Run the compiled backend with `npm start --prefix backend`.
+**Dhanuka Neranjan Wijesuriya**
 
-## Project layout
+BSc (Hons) Information Technology | Horizon Campus
 
-- `frontend/` contains React, Vite, TypeScript, and Tailwind CSS.
-- `backend/` contains Express, TypeScript, and Mongoose.
-- `docs/` contains [Phase 1 architecture](docs/phase-1.md), [Phase 2 photo sources](docs/phase-2.md), and the [Phase 3 database and API reference](docs/phase-3.md).
-- See the [Phase 4 authentication reference](docs/phase-4.md) for signup, roles, sessions, and API usage.
-- See the [Phase 5 property management reference](docs/phase-5.md) for API requests, image storage, and manual checks.
+[GitHub](https://github.com/Dhanuka2552) |
+[LinkedIn](https://www.linkedin.com/in/dhanuka-neranjan-0309202a1/) |
+[Portfolio](https://dhanu-portfolio-weld.vercel.app/index.html)
+
+---
+
+**BODIMA — Find Your Second Home.**
