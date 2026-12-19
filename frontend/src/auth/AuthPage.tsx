@@ -41,7 +41,7 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
       const returnTo = typeof from === 'string' && /^\/properties\/[a-f\d]{24}$/i.test(from) ? from : null
       return <Navigate to={returnTo ?? (from === '/tenant#saved' ? from : '/tenant')} replace />
     }
-    return <Navigate to={from === '/owner' && auth.user.role === 'property_owner' ? '/owner' : '/account'} replace />
+    return <Navigate to={import.meta.env.MODE === 'portfolio' || (from === '/owner' && auth.user.role === 'property_owner') ? '/owner' : '/account'} replace />
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -83,6 +83,15 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
         <div className="auth-card">
           <h1 className="section-title">{registration ? 'Create your account' : 'Welcome back'}</h1>
           <p className="mt-2 text-sm text-muted">{registration ? 'Join BODIMA as a tenant or property owner.' : 'Log in to your BODIMA account.'}</p>
+          {import.meta.env.MODE === 'portfolio' ? <div className="mt-6 grid gap-3">
+            <p className="text-sm text-muted">Explore a fictional account. No credentials required.</p>
+            {Object.entries({ tenant: 'Tenant', property_owner: 'Property Owner', admin: 'Administrator' }).map(([role, label]) =>
+              <button key={role} className="button button-primary" disabled={auth.checking}
+                onClick={() => void auth.login({ email: role, password: '' }).catch(() => setError('This demo user is suspended. Restore access in Administration.'))}>
+                Continue as {label}
+              </button>)}
+            {error && <p role="alert">{error}</p>}
+          </div> : <>
           <form className="mt-6 grid gap-4" onSubmit={submit} aria-busy={pending}>
             {registration && (
               <div>
@@ -122,7 +131,7 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
           {!registration && location.search === '?changed=1' && <p role="status">Password updated. Sign in again.</p>}
           <Link className="mt-4 inline-block text-sm text-brand-accent underline" to={registration ? '/policies' : '/recovery'}>
             {registration ? 'Review draft policies and guidelines' : 'Forgot password?'}
-          </Link>
+          </Link></>}
           <p className="mt-5 text-sm text-muted">
             {registration ? 'Already have an account? ' : 'New to BODIMA? '}
             <Link className="font-semibold text-brand-accent underline underline-offset-4" to={registration ? '/login' : '/register'} state={location.state}>{registration ? 'Log in' : 'Create an account'}</Link>

@@ -1,3 +1,4 @@
+import { lookup } from '../data/demo'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { accountRequest } from '../auth/api'
@@ -23,7 +24,10 @@ export function PropertyDetail() {
     async function load() {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
-        const response = await fetch(`${apiBaseUrl}/api/properties/${encodeURIComponent(id ?? '')}`, { signal })
+        const room = import.meta.env.MODE === 'portfolio' && lookup(id)
+        const response = import.meta.env.MODE === 'portfolio'
+          ? room ? Response.json(room) : new Response(null, { status: 404 })
+          : await fetch(`${apiBaseUrl}/api/properties/${encodeURIComponent(id ?? '')}`, { signal })
         if (controller.signal.aborted) return
         if ([400, 404].includes(response.status)) {
           setError({ message: 'This property is no longer available.', retry: false })

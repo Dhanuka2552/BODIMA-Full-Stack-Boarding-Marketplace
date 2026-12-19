@@ -89,7 +89,7 @@ export function TenantDashboard() {
         <DashboardSectionLink section="inquiries">My Inquiries</DashboardSectionLink>
         <DashboardSectionLink section="messages">Messages</DashboardSectionLink>
       </nav>
-      <ProfileForm user={user} />
+      {import.meta.env.MODE !== 'portfolio' && <ProfileForm user={user} />}
       <section id="saved" className="mt-8 scroll-mt-24" aria-labelledby="saved-heading">
         <h2 className="section-title" id="saved-heading">Saved properties{data ? ` (${data.favorites.length})` : ''}</h2>
         <FavoriteFeedback />

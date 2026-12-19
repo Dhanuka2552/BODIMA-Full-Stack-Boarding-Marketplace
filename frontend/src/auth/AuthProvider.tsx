@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authRequest('logout', {})
     startTransition(() => {
       setUser(null)
-      navigate('/', { replace: true })
+      navigate(import.meta.env.MODE === 'portfolio' ? '/login' : '/', { replace: true })
     })
   }
 

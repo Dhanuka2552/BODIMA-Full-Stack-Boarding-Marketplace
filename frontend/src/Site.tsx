@@ -70,7 +70,7 @@ function SiteRoutes() {
       <div ref={page} className="route-content">
         <Routes>
           <Route path="/" element={<App />} />
-          <Route path="/recovery" element={<RecoveryPage />} />
+          <Route path="/recovery" element={import.meta.env.MODE === 'portfolio' ? <AuthPage /> : <RecoveryPage />} />
           <Route path="/support" element={<SupportPage />} />
           <Route path="/policies" element={<Policies />} />
           <Route path="/privacy" element={<Policies section="privacy" />} />

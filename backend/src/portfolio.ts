@@ -6,7 +6,9 @@ import { demoProperties } from './seed-data.js'
 // Called only after Render's HTTPS and host checks. No session or database middleware.
 export function mountPortfolio(app: Express, root: string) {
   if (!existsSync(root + 'demo/index.html')) throw new Error('Missing portfolio build.')
-  const pages = new Set(['/', ...demoProperties.map(room =>
+  const pages = new Set(['/', '/login', '/register', '/tenant', '/owner', '/admin', '/account',
+    '/admin/properties', '/admin/users', '/admin/cases', '/notifications', '/messages',
+    '/support', '/terms', '/privacy', '/guidelines', '/policies', ...demoProperties.map(room =>
     '/properties/' + room.demoSeedKey.slice('phase-2-'.length))])
   const images = new Set<string>(['/favicon.svg', '/images/hero.webp',
     ...demoProperties.map(room => room.images[0].src)])
@@ -25,7 +27,7 @@ export function mountPortfolio(app: Express, root: string) {
     }
     const path = req.path
     let file: string
-    if (pages.has(path)) file = 'demo/index.html'
+    if (pages.has(path) || /^\/(?:admin\/properties|properties|messages)\/[a-f0-9]{24}$/.test(path)) file = 'demo/index.html'
     else if (images.has(path)) file = path.slice(1)
     else if (/^\/assets\/(?:index-[\w-]+\.(?:js|css)|poppins-latin-(?:400|600|700)-normal-[\w-]+\.woff2?)$/.test(path)) {
       file = 'demo' + path

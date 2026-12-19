@@ -68,7 +68,7 @@ export function CaseHistory({ admin = false }: { admin?: boolean }) {
                 <option value="declined">Declined</option><option value="referred">Referred for further review</option>
               </select></label>
               <label className="auth-label">Reply visible to requester<textarea name="response" className="auth-input" required maxLength={1000} /></label>
-              <CurrentPassword />
+              {import.meta.env.MODE !== 'portfolio' && <CurrentPassword />}
             </ActionForm>
           </>}
           {!admin && row.kind === 'deletion' && row.status === 'open' &&

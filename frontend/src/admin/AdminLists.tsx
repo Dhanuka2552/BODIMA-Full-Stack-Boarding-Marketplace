@@ -1,3 +1,4 @@
+import { demoRequest } from '../data/simulation'
 import { ArrowUpRight, Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -90,6 +91,10 @@ export function AdminUsers() {
               <li key={user._id} className="owner-panel-light grid gap-3 sm:grid-cols-[minmax(0,2fr)_1fr_1fr]">
                 <div><h2 className="font-semibold break-words">{user.fullName}</h2><p className="text-sm break-all text-muted">{user.email}</p></div>
                 <p className="text-sm text-muted">{user.phone}</p>
+                {import.meta.env.MODE === 'portfolio' && user.role !== 'admin' && <button className="button button-outline mt-2" onClick={() => {
+                  demoRequest('admin/users/' + user._id, 'PATCH')
+                  reload()
+                }}>{'suspended' in user && user.suspended ? 'Restore access' : 'Suspend user'}</button>}
                 <p className="text-sm font-semibold text-brand-dark">{roleLabels[user.role]}</p>
               </li>
             ))}

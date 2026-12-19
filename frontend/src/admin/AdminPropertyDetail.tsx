@@ -143,7 +143,7 @@ function PropertyDetail({ property, onReview, children }: {
         <h2 className="font-semibold">Photos</h2>
         {property.images.length ? (
           <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {property.images.map(image => <li key={image.src}><img className="owner-preview" src={image.src.startsWith('/api/') ? apiBaseUrl + image.src : image.src} alt={image.alt} loading="lazy" /></li>)}
+            {property.images.map(image => <li key={image.src}><img className="owner-preview" src={import.meta.env.MODE !== 'portfolio' && image.src.startsWith('/api/') ? apiBaseUrl + image.src : image.src} alt={image.alt} loading="lazy" /></li>)}
           </ul>
         ) : <p className="mt-2 text-sm text-muted">No photos are attached.</p>}
       </section>
