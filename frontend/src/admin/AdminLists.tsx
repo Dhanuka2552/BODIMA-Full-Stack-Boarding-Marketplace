@@ -30,7 +30,7 @@ export function AdminProperties() {
       {state.status !== 'ready' ? <AdminFeedback state={state} reload={reload} /> : (
         <>
           <p className="mt-4 text-sm text-muted" role="status">{state.data.total} {state.data.total === 1 ? 'property' : 'properties'}</p>
-          <ul className="mt-3 grid gap-3" aria-label="Properties">
+          <ul className="mt-3 grid gap-3 xl:grid-cols-2" aria-label="Properties">
             {state.data.items.map(property => (
               <li className="owner-panel-light flex flex-wrap items-center justify-between gap-3" key={property._id}>
                 <div className="min-w-0">
@@ -69,7 +69,7 @@ export function AdminUsers() {
   return (
     <>
       <h1 className="section-title">Registered users</h1>
-      <form className="owner-panel-light mt-5 flex flex-wrap items-end gap-3" onSubmit={applySearch}>
+      <form className="owner-panel-light mt-5 flex max-w-4xl flex-wrap items-end gap-3" onSubmit={applySearch}>
         <div className="min-w-0 flex-1 basis-52">
           <label className="auth-label" htmlFor="admin-user-search">Search users</label>
           <input className="auth-input" id="admin-user-search" type="search" placeholder="Name, email, or phone" maxLength={100} value={draft} onChange={event => setDraft(event.currentTarget.value)} />

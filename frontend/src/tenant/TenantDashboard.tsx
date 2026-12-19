@@ -41,7 +41,7 @@ function ProfileForm({ user }: { user: User }) {
   }
 
   return (
-    <section className="auth-card" aria-labelledby="profile-heading">
+    <section className="auth-card max-w-4xl" aria-labelledby="profile-heading">
       <h2 className="text-xl font-semibold" id="profile-heading">Profile</h2>
       <p className="mt-1 text-sm text-muted">Tenant account</p>
       <form className="mt-4" onSubmit={submit}>
@@ -90,31 +90,33 @@ export function TenantDashboard() {
         <DashboardSectionLink section="messages">Messages</DashboardSectionLink>
       </nav>
       {import.meta.env.MODE !== 'portfolio' && <ProfileForm user={user} />}
-      <section id="saved" className="mt-8 scroll-mt-24" aria-labelledby="saved-heading">
-        <h2 className="section-title" id="saved-heading">Saved properties{data ? ` (${data.favorites.length})` : ''}</h2>
-        <FavoriteFeedback />
-        {loading && !data && <p className="mt-3" role="status">Loading saved properties and recent views…</p>}
-        {error && <div className="mt-3"><p role="alert">{error}</p><button className="button button-outline mt-2" onClick={reload}>Try again</button></div>}
-        {data && (data.favorites.length ? (
-          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {data.favorites.map(({ id, property }) => property ? <ListingCard key={id} listing={property} /> : (
-              <article key={id} className="auth-card">
-                <h3 className="font-semibold">Property unavailable</h3>
-                <p className="mt-2 text-sm text-muted">This listing is no longer public.</p>
-                <button className="button button-outline mt-4 disabled:opacity-60" disabled={loading || pending || !!error} onClick={() => toggle(id)}>Remove from Saved</button>
-              </article>
-            ))}
-          </div>
-        ) : <p className="mt-3 text-muted">Use the heart on a listing to save it here.</p>)}
-      </section>
-      <section className="mt-8" aria-labelledby="recent-heading">
-        <h2 className="section-title" id="recent-heading">Recently viewed</h2>
-        {data && (data.recent.length ? (
-          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {data.recent.map(listing => <ListingCard key={listing._id} listing={listing} />)}
-          </div>
-        ) : <p className="mt-3 text-muted">Open a listing to see it here.</p>)}
-      </section>
+      <div className="tenant-properties">
+        <section id="saved" className="mt-8 scroll-mt-24" aria-labelledby="saved-heading">
+          <h2 className="section-title" id="saved-heading">Saved properties{data ? ` (${data.favorites.length})` : ''}</h2>
+          <FavoriteFeedback />
+          {loading && !data && <p className="mt-3" role="status">Loading saved properties and recent views…</p>}
+          {error && <div className="mt-3"><p role="alert">{error}</p><button className="button button-outline mt-2" onClick={reload}>Try again</button></div>}
+          {data && (data.favorites.length ? (
+            <div className="property-grid">
+              {data.favorites.map(({ id, property }) => property ? <ListingCard key={id} listing={property} /> : (
+                <article key={id} className="auth-card">
+                  <h3 className="font-semibold">Property unavailable</h3>
+                  <p className="mt-2 text-sm text-muted">This listing is no longer public.</p>
+                  <button className="button button-outline mt-4 disabled:opacity-60" disabled={loading || pending || !!error} onClick={() => toggle(id)}>Remove from Saved</button>
+                </article>
+              ))}
+            </div>
+          ) : <p className="mt-3 text-muted">Use the heart on a listing to save it here.</p>)}
+        </section>
+        <section className="mt-8" aria-labelledby="recent-heading">
+          <h2 className="section-title" id="recent-heading">Recently viewed</h2>
+          {data && (data.recent.length ? (
+            <div className="property-grid">
+              {data.recent.map(listing => <ListingCard key={listing._id} listing={listing} />)}
+            </div>
+          ) : <p className="mt-3 text-muted">Open a listing to see it here.</p>)}
+        </section>
+      </div>
       <RequestHistory scope="tenant" />
       <MessagingSection />
     </main>
