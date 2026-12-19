@@ -1,41 +1,37 @@
-# 🏠 BODIMA — Find Your Second Home
+# 🏠 BODIMA – Boarding & Accommodation Platform
 
-A full-stack boarding and accommodation marketplace designed
-to help university students and working professionals find
-suitable accommodation in Sri Lanka.
+### Find your second home.
 
-## 🌐 Live Application
+BODIMA is a full-stack accommodation platform designed to help students and working professionals find suitable boarding places near their universities and workplaces in Sri Lanka.
 
-### [🚀 Public Demo — Explore BODIMA](https://bodima-staging.onrender.com/demo)
+## 🌐 Live Demo
 
-Explore BODIMA directly without registration or login.
+- **[Interactive Public Demo](https://bodima-staging.onrender.com/demo)** — No credentials required.
+- **[Full Application](https://bodima-staging.onrender.com)** — Private staging environment with authorized access only.
 
-- Browse accommodation listings
-- Search and filter properties
-- View property details and images
-- Experience the responsive user interface
+The interactive demo allows visitors to experience Tenant, Property Owner and Administrator workflows using isolated sample data.
 
-### [🔒 Full Application — Private Staging](https://bodima-staging.onrender.com)
-
-Access the complete cloud-hosted BODIMA application, including
-tenant, property owner and administrator functionality.
-
-> The full application requires authorized staging credentials.
-> Demonstration access is available on request.
-
-**Cloud Infrastructure:** Render | MongoDB Atlas | Cloudinary
+> The application is hosted on Render's free tier. The initial request may take longer due to a cold start.
 
 ## ✨ Key Features
 
+### Tenant
 - Advanced property search and filtering
-- Tenant, Property Owner and Admin dashboards
-- JWT authentication and role-based access control
-- Property management and administrator approvals
-- Booking requests and availability management
 - Favorites and recently viewed properties
+- Booking requests and cancellations
 - Private messaging and notifications
-- User reporting and support management
-- Responsive desktop and mobile interfaces
+
+### Property Owner
+- Property listing and image management
+- Booking request management
+- Occupancy management
+- Owner dashboard
+
+### Administrator
+- Property approval and moderation
+- User management
+- Reports and support case management
+- Administrative dashboard
 
 ## 🛠️ Technology Stack
 
@@ -43,100 +39,44 @@ tenant, property owner and administrator functionality.
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
 | Backend | Node.js, Express.js, TypeScript |
-| Database | MongoDB, MongoDB Atlas |
+| Database | MongoDB Atlas |
 | Image Storage | Cloudinary |
-| Cloud Hosting | Render |
-| CI & Version Control | GitHub Actions, Git |
+| Authentication | JWT, Role-Based Access Control |
+| Deployment | Render |
+| Version Control | Git, GitHub |
+| CI/CD | GitHub Actions |
 
-## 🏗️ System Architecture
+## 🔐 Security & Quality
 
-```mermaid
-flowchart LR
-    A[React Frontend] --> B[Express REST API]
-    B --> C[MongoDB Atlas]
-    B --> D[Cloudinary]
-```
+- Role-based authorization and data isolation
+- Persistent rate limiting
+- Secure authentication and session management
+- CSP, HSTS, CORS and CSRF protections
+- Encrypted database backups and recovery verification
+- Responsive desktop, tablet and mobile layouts
+- Automated regression testing and GitHub Actions CI
 
-BODIMA uses a modular full-stack TypeScript architecture
-with a React frontend and an Express backend.
+## 🎮 Interactive Portfolio Demo
 
-MongoDB Atlas provides persistent database storage, while
-Cloudinary manages property images.
+Explore the application as a:
 
-The public demo uses a separate read-only frontend with
-synthetic accommodation data.
+- Tenant
+- Property Owner
+- Administrator
 
-## 🔐 Security
+Demo operations use fictional accounts and synthetic data. Visitors cannot modify the private staging database or obtain real administrator privileges.
 
-- Secure JWT authentication and session management
-- Role-based access control
-- HTTPS, CSP, HSTS and CSRF protection
-- Persistent MongoDB-backed rate limiting
-- Authenticated Cloudinary image storage
-- Secure password management
-- Encrypted database backup and recovery
-- Isolated read-only public portfolio demo
+## 📖 Documentation
 
-## 🚀 Getting Started
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Dhanuka2552/Bodima.git
-cd Bodima
-git switch develop
-```
-
-### 2. Install dependencies
-
-```bash
-npm ci --prefix backend
-npm ci --prefix frontend
-```
-
-### 3. Configure the environment
-
-Configure the local environment using the repository's
-environment templates and documentation.
-
-### 4. Run the application
-
-Start the backend and frontend in separate terminals.
-
-```bash
-npm run dev --prefix backend
-npm run dev --prefix frontend
-```
-
-**Frontend:** http://localhost:5173
-
-**Backend:** http://localhost:5000
-
-## ✅ Project Status
-
-| Milestone | Status |
-|---|---|
-| Full-Stack Development | ✅ Completed |
-| Functional Testing | ✅ Passed |
-| Automated Regression Testing | ✅ Passed |
-| GitHub Actions CI | ✅ Passed |
-| Cloud Staging Deployment | ✅ Live |
-| Public Portfolio Demo | ✅ Deployed |
-| Encrypted Backup and Recovery | ✅ Verified |
-
-BODIMA has successfully completed its major development
-phases and private staging deployment.
-
-Public commercial launch remains pending.
+- [Project Documentation](docs/index.md)
+- [API Reference and Development Guides](docs/)
+- [Interactive Portfolio Demo](docs/portfolio-demo.md)
 
 ## 👨‍💻 Developer
 
-### Dhanuka Neranjan Wijesuriya
+**Dhanuka Neranjan Wijesuriya**
 
-**BSc (Hons) Information Technology Undergraduate**  
-Horizon Campus, Sri Lanka
-
-Aspiring Full-Stack Developer & Software Engineer
+BSc (Hons) Information Technology – Horizon Campus
 
 - [GitHub](https://github.com/Dhanuka2552)
 - [LinkedIn](https://www.linkedin.com/in/dhanuka-neranjan-0309202a1/)
@@ -144,4 +84,4 @@ Aspiring Full-Stack Developer & Software Engineer
 
 ---
 
-### ❤️ BODIMA — Find Your Second Home.
+Developed as a full-stack software engineering portfolio project.
