@@ -1,6 +1,7 @@
-import { ArrowRight, MapPin } from 'lucide-react'
+import { ArrowRight, BedDouble, MapPin, Search, ShieldCheck, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { RoomGallery } from './components/RoomGallery'
 import { HeroTypewriter } from './components/HeroTypewriter'
 import { ListingResults } from './components/ListingResults'
 import { MarketplaceSections } from './components/MarketplaceSections'
@@ -61,18 +62,25 @@ export default function App() {
         <div className="container-shell">
           <div className="premium-hero-grid">
             <div className="premium-hero-copy">
-              <p className="premium-hero-label"><MapPin size={15} aria-hidden="true" /> Boarding in Sri Lanka</p>
               <HeroTypewriter />
-              <p className="premium-hero-description">Find a place near your university or workplace. Compare rooms, monthly rent and amenities, then talk directly with the owner.</p>
-              <div className="premium-hero-actions">
-                <Link to={{ search, hash: '#search' }} className="button button-primary"
-                  onClick={() => document.getElementById('search')?.focus({ preventScroll: true })}>Start exploring <ArrowRight size={17} aria-hidden="true" /></Link>
-                <Link to={{ search, hash: '#how-it-works' }} className="button button-outline">How it works</Link>
-              </div>
+              <p className="premium-hero-description">Discover comfortable, safe and affordable boarding houses near your university, workplace or preferred area.</p>
+              <form className="premium-hero-actions" role="search" aria-label="Boarding location" key={formKey} onSubmit={event => {
+                event.preventDefault()
+                const location = String(new FormData(event.currentTarget).get('location')).trim()
+                applyFilters({ ...applied.filters, location })
+              }}>
+                <MapPin aria-hidden="true" />
+                <input name="location" aria-label="Enter a location" placeholder="Enter a location" defaultValue={applied.filters.location} maxLength={100} list="boarding-locations" />
+                <span aria-hidden="true">Enter a location (e.g. Colombo, Kandy...)</span>
+                <button aria-label="Search by location"><Search aria-hidden="true" /></button>
+              </form>
+              <ul className="room-benefits">
+                <li><BedDouble aria-hidden="true" />Comfortable<br />Rooms</li>
+                <li><ShieldCheck aria-hidden="true" />Safe &amp;<br />Secure</li>
+                <li><Wallet aria-hidden="true" />Affordable<br />Prices</li>
+              </ul>
             </div>
-            <div className="premium-hero-photo">
-              <img src={portfolio ? '/demo/images/hero.webp' : '/images/hero.webp'} alt="Illustrative furnished bedroom with a window overlooking the city" width="1200" height="1200" fetchPriority="high" />
-            </div>
+            <RoomGallery />
           </div>
           <SearchForm key={`${formKey}:${resetVersion}`} filters={applied.filters} onSearch={applyFilters} onClear={clearFilters} />
         </div>

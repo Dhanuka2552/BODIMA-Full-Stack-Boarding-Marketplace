@@ -60,7 +60,7 @@ export async function verifyPremiumUI({ send, run, goto, see, click, fill, viewp
         heading: document.querySelector('h1').getAttribute('aria-label'),
       }
     })
-    assert.equal(layout.heading, 'Find your second home.')
+    assert.equal(layout.heading, 'Find Your Perfect Boarding Place')
     assert.ok(layout.photo > 0)
     assert.equal(layout.spacing, width >= 768 ? 36 : 22)
   }
@@ -70,7 +70,7 @@ export async function verifyPremiumUI({ send, run, goto, see, click, fill, viewp
     const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
     return 1.05 / (linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722 + 0.05)
   })
-  assert.ok(contrast >= 4.5, 'emerald headline contrast against white')
+  assert.ok(contrast >= 4.5, 'royal blue headline contrast against white')
 
   const key = async (name, code, text) => {
     const params = { key: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code }

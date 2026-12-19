@@ -18,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
 
 function DemoBar() {
   const { user, logout } = useAuth()
-  return <aside className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 bg-brand-dark px-4 py-2 text-center text-xs text-white">
+  return <aside className="demo-bar flex flex-wrap items-center justify-center gap-x-5 gap-y-1 bg-brand-dark px-4 py-2 text-center text-xs text-white">
     <span>Simulated demo &middot; Use fictional details only &middot; Refresh clears changes</span>
     {user ? <button className="underline" onClick={() => void logout()}>Switch role</button>
       : <Link className="underline" to="/login">Choose role</Link>}

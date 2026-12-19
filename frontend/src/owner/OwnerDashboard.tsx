@@ -96,9 +96,9 @@ export function OwnerDashboard() {
             <header className="owner-panel flex-wrap">
               <div>
                 <h1 className="section-title">Property owner dashboard</h1>
-                <p className="mt-2 max-w-lg text-sm leading-6 text-teal-50">Manage your listings, room availability, and property photos.</p>
+                <p className="mt-2 max-w-lg text-sm leading-6 text-blue-50">Manage your listings, room availability, and property photos.</p>
               </div>
-              <button className="button bg-white text-brand-dark hover:bg-teal-50 disabled:opacity-60" type="button" disabled={deleting} onClick={() => showEditor('new')}>
+              <button className="button bg-white text-brand-dark hover:bg-blue-50 disabled:opacity-60" type="button" disabled={deleting} onClick={() => showEditor('new')}>
                 <Plus size={18} aria-hidden="true" /> Add property
               </button>
             </header>

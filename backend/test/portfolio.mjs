@@ -47,6 +47,7 @@ export async function verifyPortfolio(host, auth, db) {
     }
     await check('/demo/favicon.svg', 200)
     await check('/demo/images/hero.webp', 200)
+    for (const photo of ['study', 'twin', 'dining', 'bath']) await check('/demo/images/room-' + photo + '.webp', 200)
     for (const room of demoProperties) {
       assert.ok(bundle.includes(room.title))
       await check('/demo' + room.images[0].src, 200)

@@ -11,6 +11,7 @@ export function mountPortfolio(app: Express, root: string) {
     '/support', '/terms', '/privacy', '/guidelines', '/policies', ...demoProperties.map(room =>
     '/properties/' + room.demoSeedKey.slice('phase-2-'.length))])
   const images = new Set<string>(['/favicon.svg', '/images/hero.webp',
+    '/images/room-study.webp', '/images/room-twin.webp', '/images/room-dining.webp', '/images/room-bath.webp',
     ...demoProperties.map(room => room.images[0].src)])
   const limit = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false })
 
