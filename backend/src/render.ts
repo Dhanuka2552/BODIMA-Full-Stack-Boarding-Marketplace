@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import express, { type Express } from 'express'
 import { protectedLimit } from './limits.js'
 import mongoose from 'mongoose'
+import { mountPortfolio } from './portfolio.js'
 
 export function renderMode() {
   const env = process.env
@@ -50,6 +51,7 @@ export function protectStaging(app: Express) {
       || 'https://' + req.get('host') !== process.env.APP_ORIGINS) return res.sendStatus(403)
     next()
   })
+  if (process.env.PUBLIC_PORTFOLIO_DEMO === 'true') mountPortfolio(app, root)
   const failures = protectedLimit('gate', { windowMs: 900000, limit: 20, legacyHeaders: false })
   app.use((req, res, next) => {
     const supplied = Buffer.from(req.get('authorization') ?? '')

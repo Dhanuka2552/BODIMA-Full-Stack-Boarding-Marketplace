@@ -9,6 +9,7 @@ import { Writable } from 'node:stream'
 import mongoose from 'mongoose'
 import sharp from 'sharp'
 import { v2 as sdk } from 'cloudinary'
+import { verifyPortfolio } from './portfolio.mjs'
 import { createApp } from '../dist/app.js'
 import { cloudStorage } from '../dist/owner/cloudinary.js'
 import { checkUploadStorage, removeImages } from '../dist/owner/images.js'
@@ -22,6 +23,7 @@ const origin = 'https://' + host
 const dbName = 'bodima_render_test_' + randomUUID().replaceAll('-', '')
 const env = process.env
 delete env.CLOUDINARY_URL
+delete env.PUBLIC_PORTFOLIO_DEMO
 Object.assign(env, {
   NODE_ENV: 'production', DEPLOYMENT_ENV: 'staging', RENDER: 'true', HOST: '0.0.0.0', PORT: '10000',
   APP_ORIGINS: origin, RENDER_EXTERNAL_URL: origin, TRUST_PROXY: 'render', JWT_SECRET: secret(),
@@ -100,6 +102,7 @@ try {
   await mongoose.connect('mongodb://127.0.0.1:27017', { dbName, serverSelectionTimeoutMS: 5000 })
   server = createApp().listen(0, '127.0.0.1')
   await once(server, 'listening')
+  await call('/demo', 401, { headers: { authorization: '' } })
   const guest = { headers: { authorization: '' } }
   assert.deepEqual((await call('/api/health', 200, guest)).json(), { status: 'ok' })
   const page = await call('/tenant/profile', 200)
@@ -185,6 +188,9 @@ try {
     })
   }
   console.log('PASS mocked authenticated upload, signed read, image privacy, replacement, cleanup recovery and gate rate limit')
+  // Let the shared staging counter admission budget refill between two synthetic clients.
+  await new Promise(resolve => setTimeout(resolve, 2000))
+  await verifyPortfolio(host, auth, mongoose.connection.db)
   console.log('PASS HSTS and CSP on health, challenge, early rejection, throttle, API, SPA and static assets')
 } finally {
   server?.close()

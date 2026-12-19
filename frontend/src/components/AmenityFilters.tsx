@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
+import { portfolio, demoAmenities } from '../data/demo'
 import { apiBaseUrl } from '../data/api'
 
 interface AmenityFiltersProps { selected: string[]; onChange: (values: string[]) => void }
 
 export function AmenityFilters({ selected, onChange }: AmenityFiltersProps) {
   const [attempt, setAttempt] = useState(0)
-  const [result, setResult] = useState<{ attempt: number; options: string[] | null }>()
+  const [remote, setResult] = useState<{ attempt: number; options: string[] | null }>()
+  const result = portfolio ? { attempt, options: demoAmenities } : remote
   const loaded = result?.attempt === attempt
   const options = new Map((result?.options ?? []).map(label => [label.toLowerCase(), label]))
   selected.forEach(label => options.set(label.toLowerCase(), label))
 
   useEffect(() => {
+    if (portfolio) return
     const controller = new AbortController()
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
     fetch(`${apiBaseUrl}/api/properties/amenities`, { signal })

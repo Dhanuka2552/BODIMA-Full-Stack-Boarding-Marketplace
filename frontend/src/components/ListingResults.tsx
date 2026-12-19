@@ -1,3 +1,4 @@
+import { portfolio } from '../data/demo'
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react'
 import { sortOptions, type Sort } from '../data/search'
 import type { PropertyRequest } from '../data/useProperties'
@@ -34,7 +35,7 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
               {sortOptions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select>
           </div>
-          <SavedLink />
+          {!portfolio && <SavedLink />}
         </div>
       </div>
 
@@ -45,7 +46,7 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
         </p>
         {canClear && <button className="font-semibold text-brand-accent underline underline-offset-4" type="button" onClick={onClear}>Clear all filters</button>}
       </div>
-      <FavoriteFeedback showLoadError />
+      {!portfolio && <FavoriteFeedback showLoadError />}
       {result.status === 'loading' && (
         <div className="premium-listing-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
           {['first', 'second', 'third'].map(key => <div className="premium-skeleton" key={key}>
