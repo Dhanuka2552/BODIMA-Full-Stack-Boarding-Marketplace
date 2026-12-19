@@ -4,9 +4,9 @@ A full-stack boarding and accommodation marketplace designed
 to help university students and working professionals find
 suitable accommodation in Sri Lanka.
 
-## 🌐 Live Demo
+## 🌐 Live Application
 
-### [🚀 Launch BODIMA Live Demo](https://bodima-staging.onrender.com/demo)
+### [🚀 Public Demo — Explore BODIMA](https://bodima-staging.onrender.com/demo)
 
 Explore BODIMA directly without registration or login.
 
@@ -15,12 +15,17 @@ Explore BODIMA directly without registration or login.
 - View property details and images
 - Experience the responsive user interface
 
-**Cloud Deployment:** Render | MongoDB Atlas | Cloudinary
+### [🔒 Full Application — Private Staging](https://bodima-staging.onrender.com)
 
-> The public demo is a read-only portfolio demonstration using synthetic data.
-> The complete application remains protected in a private staging environment.
+Access the complete cloud-hosted BODIMA application, including
+tenant, property owner and administrator functionality.
 
-## ✨ Features
+> The full application requires authorized staging credentials.
+> Demonstration access is available on request.
+
+**Cloud Infrastructure:** Render | MongoDB Atlas | Cloudinary
+
+## ✨ Key Features
 
 - Advanced property search and filtering
 - Tenant, Property Owner and Admin dashboards
@@ -32,7 +37,7 @@ Explore BODIMA directly without registration or login.
 - User reporting and support management
 - Responsive desktop and mobile interfaces
 
-## 🛠️ Tech Stack
+## 🛠️ Technology Stack
 
 | Category | Technologies |
 |---|---|
@@ -52,25 +57,29 @@ flowchart LR
     B --> D[Cloudinary]
 ```
 
-The full application uses a React frontend and an Express REST API,
-with MongoDB Atlas for persistent data and Cloudinary for image storage.
+BODIMA uses a modular full-stack TypeScript architecture
+with a React frontend and an Express backend.
 
-The public demo uses a separate read-only frontend with synthetic
-property data.
+MongoDB Atlas provides persistent database storage, while
+Cloudinary manages property images.
+
+The public demo uses a separate read-only frontend with
+synthetic accommodation data.
 
 ## 🔐 Security
 
-- Secure authentication and session management
-- Role-based authorization
+- Secure JWT authentication and session management
+- Role-based access control
 - HTTPS, CSP, HSTS and CSRF protection
-- Persistent rate limiting for the private application
-- Authenticated image storage
-- Encrypted backup and recovery
-- Isolated read-only portfolio demo
+- Persistent MongoDB-backed rate limiting
+- Authenticated Cloudinary image storage
+- Secure password management
+- Encrypted database backup and recovery
+- Isolated read-only public portfolio demo
 
 ## 🚀 Getting Started
 
-### Clone the repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Dhanuka2552/Bodima.git
@@ -78,17 +87,19 @@ cd Bodima
 git switch develop
 ```
 
-### Install dependencies
+### 2. Install dependencies
 
 ```bash
 npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
-Configure the local environment using the repository
-configuration templates.
+### 3. Configure the environment
 
-### Run the application
+Configure the local environment using the repository's
+environment templates and documentation.
+
+### 4. Run the application
 
 Start the backend and frontend in separate terminals.
 
@@ -97,18 +108,24 @@ npm run dev --prefix backend
 npm run dev --prefix frontend
 ```
 
-Frontend: `http://localhost:5173`
+**Frontend:** http://localhost:5173
 
-Backend: `http://localhost:5000`
+**Backend:** http://localhost:5000
 
 ## ✅ Project Status
 
-- Full-stack development — Completed
-- Automated and manual testing — Passed
-- Cloud staging deployment — Live
-- Public portfolio demo — Deployed
-- GitHub Actions CI — Passed
-- Encrypted backup and recovery — Verified
+| Milestone | Status |
+|---|---|
+| Full-Stack Development | ✅ Completed |
+| Functional Testing | ✅ Passed |
+| Automated Regression Testing | ✅ Passed |
+| GitHub Actions CI | ✅ Passed |
+| Cloud Staging Deployment | ✅ Live |
+| Public Portfolio Demo | ✅ Deployed |
+| Encrypted Backup and Recovery | ✅ Verified |
+
+BODIMA has successfully completed its major development
+phases and private staging deployment.
 
 Public commercial launch remains pending.
 
@@ -116,14 +133,14 @@ Public commercial launch remains pending.
 
 ### Dhanuka Neranjan Wijesuriya
 
-BSc (Hons) Information Technology Undergraduate  
+**BSc (Hons) Information Technology Undergraduate**  
 Horizon Campus, Sri Lanka
 
 Aspiring Full-Stack Developer & Software Engineer
 
-[GitHub](https://github.com/Dhanuka2552) |
-[LinkedIn](https://www.linkedin.com/in/dhanuka-neranjan-0309202a1/) |
-[Portfolio](https://dhanu-portfolio-weld.vercel.app/index.html)
+- [GitHub](https://github.com/Dhanuka2552)
+- [LinkedIn](https://www.linkedin.com/in/dhanuka-neranjan-0309202a1/)
+- [Portfolio](https://dhanu-portfolio-weld.vercel.app/index.html)
 
 ---
 
