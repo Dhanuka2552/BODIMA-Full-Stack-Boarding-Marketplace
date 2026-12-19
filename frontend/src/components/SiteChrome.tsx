@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown, House, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Bell, ChevronDown, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/context'
@@ -12,9 +12,10 @@ const links = [
 ] as const
 
 const homeLinks = [
-  ['/#boardings', 'Find boarding'],
-  ['/#how-it-works', 'How it works'],
-  ['/#owners', 'For owners'],
+  ['/', 'Home'],
+  ['/#boardings', 'Browse Boardings'],
+  ['/#how-it-works', 'About'],
+  ['/support', 'Contact'],
 ] as const
 
 function homeSection(url: string, search: string) {
@@ -24,8 +25,10 @@ function homeSection(url: string, search: string) {
 function Brand() {
   return (
     <Link className="site-brand inline-flex items-center gap-2.5 text-xl font-bold tracking-tight" to="/">
-      <span className="grid size-9 place-items-center rounded-xl bg-brand-dark text-white"><House size={20} aria-hidden="true" /></span>
-      BODIMA
+      <svg aria-hidden="true" viewBox="0 0 60 56" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round">
+        <path d="M2 29 30 3l28 26M7 25v27h15V34h16v18h15V25M43 15V9h5v11" />
+      </svg>
+      Bodima
     </Link>
   )
 }
@@ -74,7 +77,7 @@ export function SiteHeader() {
   const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState('')
   const { user, checking, logout } = useAuth()
-  const currentSection = homepage ? `/${!hash || hash === '#search' ? '#boardings' : hash}` :
+  const currentSection = homepage ? `/${hash === '#search' ? '#boardings' : hash}` :
     /^\/properties\/[^/]+\/?$/.test(pathname) ? '/#boardings' : undefined
 
   async function signOut() {
@@ -116,8 +119,15 @@ export function SiteHeader() {
             {homepage ? (
               user ? <HomepageAccount user={user} leaving={leaving} onLogout={() => void signOut()} onNavigate={() => setOpen(false)} /> :
                 !checking && <>
-                  <NavLink className="premium-login route-tab" to="/login" end onClick={() => setOpen(false)}>Log in</NavLink>
-                  <Link className="button button-primary" to="/register" onClick={() => setOpen(false)}>Sign up</Link>
+                  <Link className="guest-bell" to="/notifications" aria-label="Notifications"><Bell /></Link>
+                  <NavLink className="premium-login" to="/login" end onClick={() => setOpen(false)}>
+                    <svg aria-hidden="true" viewBox="0 0 32 32">
+                      <circle cx="16" cy="16" r="15" />
+                      <circle cx="16" cy="11.5" r="5" fill="white" />
+                      <path d="M7 24C7 16 25 16 25 24Q16 29 7 24" fill="white" />
+                    </svg><span className="lg:sr-only">Log in</span>
+                  </NavLink>
+                  <Link className="button button-primary lg:hidden" to="/register" onClick={() => setOpen(false)}>Sign up</Link>
                 </>
             ) : <>{user ? (
               <>

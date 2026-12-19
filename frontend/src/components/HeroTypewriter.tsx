@@ -1,16 +1,16 @@
 import { Pause, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-const phrase = 'second home.'
+const phrase = 'Boarding Place'
 const typeDelay = 110
-const completedDelay = 2500
+const completedDelay = 10000
 const deleteDelay = 60
 const restartDelay = 500
-const heroEntrance = 420
+const heroEntrance = 350
 
 export function HeroTypewriter() {
   const [mode, setMode] = useState<'autoplay' | 'paused' | 'resumed'>('autoplay')
-  const [visible, setVisible] = useState<number | null>(null)
+  const [visible, setVisible] = useState<number | null>(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : phrase.length)
   const paused = mode === 'paused'
   const Icon = paused ? Play : Pause
 
@@ -19,7 +19,7 @@ export function HeroTypewriter() {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const resumed = mode === 'resumed'
     let timeout: number | undefined
-    let length = resumed ? phrase.length : 0
+    let length = phrase.length
 
     function type() {
       length++
@@ -35,12 +35,12 @@ export function HeroTypewriter() {
 
     function updateMotion() {
       window.clearTimeout(timeout)
-      length = resumed ? phrase.length : 0
-      setVisible(!motion.matches && resumed ? phrase.length : null)
-      if (!motion.matches) timeout = window.setTimeout(resumed ? erase : type, resumed ? completedDelay : typeDelay)
+      length = phrase.length
+      setVisible(motion.matches ? null : phrase.length)
+      if (!motion.matches) timeout = window.setTimeout(erase, completedDelay)
     }
 
-    if (!motion.matches) timeout = window.setTimeout(resumed ? erase : type, resumed ? completedDelay : heroEntrance + typeDelay)
+    if (!motion.matches) timeout = window.setTimeout(erase, resumed ? completedDelay : heroEntrance + completedDelay)
     motion.addEventListener('change', updateMotion)
     return () => {
       window.clearTimeout(timeout)
@@ -50,7 +50,7 @@ export function HeroTypewriter() {
 
   function toggle() {
     if (paused) {
-      setVisible(phrase.length)
+      setVisible(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : phrase.length)
       setMode('resumed')
     } else {
       setMode('paused')
@@ -59,14 +59,14 @@ export function HeroTypewriter() {
 
   return (
     <div className="hero-headline">
-      <h1 id="hero-heading" aria-label="Find your second home.">
-        Find your{' '}
+      <h1 id="hero-heading" aria-label="Find Your Perfect Boarding Place">
+        Find Your Perfect{' '}
         <span className="hero-typewriter" aria-hidden="true">
           {Array.from(phrase, (character, index) => {
             let caret: 'start' | 'end' | undefined
             if (!paused && index === visible) caret = 'start'
             if (!paused && visible === phrase.length && index === phrase.length - 1) caret = 'end'
-            return <span key={index} data-caret={caret} data-pending={!paused && index >= (visible ?? 0) ? '' : undefined}>{character}</span>
+            return <span key={index} data-caret={caret} data-pending={!paused && index >= (visible ?? phrase.length) ? '' : undefined}>{character}</span>
           })}
         </span>
       </h1>

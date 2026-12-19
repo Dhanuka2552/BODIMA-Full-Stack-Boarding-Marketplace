@@ -78,7 +78,7 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
         <div className="auth-aside">
           <House size={28} aria-hidden="true" />
           <p className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">Find your second home.</p>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-teal-50">Your BODIMA account has a dedicated space for tenants and property owners.</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-blue-50">Your BODIMA account has a dedicated space for tenants and property owners.</p>
         </div>
         <div className="auth-card">
           <h1 className="section-title">{registration ? 'Create your account' : 'Welcome back'}</h1>

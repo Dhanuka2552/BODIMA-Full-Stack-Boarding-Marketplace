@@ -3,17 +3,17 @@
 
 @theme {
   --font-sans: "Poppins", sans-serif;
-  --color-brand-primary: #0D9488;
-  --color-brand-dark: #134E4A;
-  --color-brand-background: #F0FDFA;
-  --color-brand-accent: #08766d;
-  --color-ink: #172c29;
-  --color-muted: #51635f;
-  --color-line: #dce8e4;
+  --color-brand-primary: #1156AF;
+  --color-brand-dark: #0B1935;
+  --color-brand-background: #F4F7FC;
+  --color-brand-accent: #1156AF;
+  --color-ink: #0B1935;
+  --color-muted: #435372;
+  --color-line: #D8E6F9;
 }
 
 @layer base {
-  body { @apply bg-white text-ink antialiased; }
+  body { @apply bg-brand-background text-ink antialiased; }
   button { cursor: pointer; }
   :focus-visible { @apply outline-2 outline-offset-4 outline-brand-accent; }
 }
@@ -22,6 +22,7 @@
   .container-shell { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12; }
   .section-space { @apply py-12 md:py-16; }
   .section-title { @apply text-2xl font-bold tracking-tight sm:text-3xl; }
+  .site-brand svg { width: 1.32em; color: var(--color-brand-primary); }
   .button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors; }
   .button-primary { @apply bg-brand-accent text-white hover:bg-brand-dark; }
   .button-outline { @apply border border-line bg-white text-brand-dark hover:border-brand-primary hover:bg-brand-background; }
@@ -32,15 +33,7 @@
   .main-nav.is-open { @apply absolute inset-x-0 top-full z-20 grid gap-4 border-b border-line bg-white px-5 py-4 shadow-lg lg:static lg:flex lg:border-0 lg:p-0 lg:shadow-none; }
   .nav-links, .nav-actions { @apply flex flex-wrap items-center gap-x-5 gap-y-3; }
   .main-nav a:not(.button) { @apply inline-flex min-h-11 items-center hover:text-brand-accent hover:underline; }
-  .hero-band { background: linear-gradient(180deg, #f2fbf8 0%, #f2fbf8 87%, #fff 87%); }
-  .hero { @apply grid items-center gap-5 pt-8 md:grid-cols-[0.95fr_1.05fr] md:gap-x-10 md:gap-y-0 md:pt-10 lg:gap-x-14; }
-  .hero-copy { @apply pb-2 md:pb-14; }
-  .hero-eyebrow { @apply mb-4 inline-flex items-center gap-2 rounded-full border border-[#cce9e1] bg-white/70 px-3 py-1.5 text-xs font-semibold text-brand-dark; }
-  .hero h1 { @apply text-[clamp(2.65rem,5.4vw,5rem)] leading-[1.04] font-bold tracking-[-0.06em]; }
-  .hero h1 span { @apply text-brand-accent; }
-  .hero-photo { @apply overflow-hidden rounded-[1.5rem] bg-brand-dark md:rounded-[2rem]; }
-  .hero-photo img { @apply aspect-[16/10] w-full object-cover object-center md:aspect-[5/4]; }
-  .search-panel { @apply z-10 min-w-0 rounded-2xl border border-line bg-white p-3 shadow-[0_12px_40px_rgba(19,78,74,0.11)] md:col-span-2 md:mx-3 md:-mt-9; }
+  .search-panel { @apply z-10 min-w-0 rounded-2xl border border-line bg-white p-3 shadow-[0_12px_40px_rgba(11,25,53,0.11)] md:col-span-2 md:mx-3 md:-mt-9; }
   .search-main { @apply grid items-center gap-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]; }
   .search-field { @apply grid min-w-0 gap-1 rounded-xl bg-brand-background/75 px-3 py-2 lg:px-4; }
   .search-label { @apply flex items-center gap-2 text-sm font-semibold text-brand-dark; }
@@ -50,14 +43,14 @@
   .search-message { @apply mt-4 rounded-2xl border border-line bg-brand-background p-8 text-center; }
   .location-section { @apply pt-10 pb-10 md:pt-12; }
   .location-button { @apply flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2 text-left text-xs font-semibold transition-colors hover:border-brand-primary hover:bg-brand-background sm:px-3 sm:text-sm; }
-  .listing-card { @apply overflow-hidden rounded-2xl border border-line bg-white shadow-[0_5px_20px_rgba(19,78,74,0.05)] transition-shadow hover:shadow-[0_9px_26px_rgba(19,78,74,0.12)]; }
+  .listing-card { @apply overflow-hidden rounded-2xl border border-line bg-white shadow-[0_5px_20px_rgba(11,25,53,0.05)] transition-shadow hover:shadow-[0_9px_26px_rgba(11,25,53,0.12)]; }
   .favorite { @apply grid size-11 place-items-center rounded-full bg-white text-brand-dark shadow-sm transition-colors hover:bg-brand-background aria-pressed:bg-brand-background aria-pressed:text-brand-accent; }
   .info-card { @apply rounded-2xl border border-line p-5; }
   .icon-tile { @apply rounded-xl bg-brand-background p-2.5 text-brand-accent; }
   .owner-panel { @apply flex items-center justify-between gap-8 rounded-[1.5rem] bg-brand-dark p-7 text-white sm:p-11; }
   .auth-layout { @apply grid max-w-5xl gap-5 py-8 sm:py-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8; }
   .auth-aside { @apply rounded-[1.5rem] bg-brand-dark p-6 text-white sm:p-9; }
-  .auth-card { @apply rounded-[1.5rem] border border-line bg-white p-5 shadow-[0_8px_36px_rgba(19,78,74,0.08)] sm:p-8; }
+  .auth-card { @apply rounded-[1.5rem] border border-line bg-white p-5 shadow-[0_8px_36px_rgba(11,25,53,0.08)] sm:p-8; }
   .auth-label { @apply mb-1.5 block text-sm font-semibold; }
   .auth-input { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base text-ink; }
   .auth-input.pr-14 { @apply pr-14; }
@@ -94,25 +87,26 @@
 .route-tab-on-dark { --route-tab-ink: #e2e8f0; }
 
 .route-tab:is(:hover, [aria-current]) {
-  color: #047857;
-  background: #d1fae5;
+  color: #1156AF;
+  background: #D8E6F9;
   text-decoration: none;
 }
 
 .route-tab[aria-current] { font-weight: 600; }
 
-.route-tab::after {
-  position: absolute;
-  bottom: .24rem;
-  left: .65rem;
-  width: .85rem;
-  height: 2px;
-  border-radius: 999px;
-  background: #047857;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 170ms ease-out;
-  content: "";
-}
 
-.route-tab[aria-current]::after { transform: scaleX(1); }
+.auth-aside, .owner-panel, aside.bg-brand-dark {
+  background: linear-gradient(135deg, #1156AF, #0B3065);
+}
+.auth-input { border-color: #b8c9e0; }
+.auth-input:focus { border-color: var(--color-brand-primary); }
+.owner-panel-light, .owner-listing, .auth-card, .listing-card {
+  box-shadow: 0 6px 24px #0b193509;
+}
+.owner-panel-light dd, .listing-card .text-brand-dark { color: var(--color-brand-primary); }
+nav[aria-label$="dashboard sections"]:not(aside nav) {
+  padding: .45rem;
+  border-radius: 1rem;
+  background: white;
+  border: 1px solid var(--color-line);
+}
