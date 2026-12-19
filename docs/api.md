@@ -1,5 +1,24 @@
 # BODIMA API · සේවා අතුරුමුහුණත
 
+## Final account and support endpoints · ගිණුම් ආරක්ෂාව සහ සහාය
+
+Paths in this table start at `/api/auth`. Deployed recovery delivery is disabled. All POST and PATCH requests require the normal allowed origin and CSRF header. Send JSON bodies including an empty object for withdrawal.
+
+| Method and path | Access and expected result |
+|---|---|
+| GET /recovery | Public capability flag available. No account lookup. |
+| POST /recovery/request | email. Isolated tests return the same 202 for eligible, missing and admin addresses. Disabled delivery returns 503. |
+| POST /recovery/reset | email, token, password and confirmPassword. One-time reset returns 204. Invalid or expired code returns 400. Disabled delivery returns 503. |
+| POST /security/password | Authenticated. currentPassword, password and confirmPassword. Returns 204 and invalidates previous sessions. |
+| POST /security/deletion | Non-admin session, currentPassword and boolean confirm. Returns 201 with id or 409 for an open duplicate. No erasure. |
+| GET /cases?page=1 | Requester's own items, total, page and pageSize. No internal reviewer or subject identifiers. |
+| POST /cases | kind support, property or user, details (1–1,500 characters), reference for a property ID or optional participant conversation ID. Returns 201 with id. |
+| PATCH /cases/:id/withdraw | Requester's open deletion request only. Returns 204 or 409. |
+| GET /admin/cases?page=1 | Admin-only open queue, ten rows per page. |
+| PATCH /admin/cases/:id | Admin currentPassword, response (1–1,000 characters) and status resolved, referred or declined. Returns 204 or 409 on conflict. Deletion may only be referred or declined. |
+
+පරිශීලකයාට තමන් යැවූ ඉල්ලීම් සහ ලැබුණු පිළිතුරු පමණක් දැකිය හැකිය. පරිපාලක තීරණයට නැවත මුරපදය තහවුරු කළ යුතුය. මුරපද ප්‍රතිසාධන කේත යැවීම දේශීය පරීක්ෂණ සඳහා පමණි.
+
 Use HTTPS and the same origin as the UI in deployed environments. Development uses the configured frontend origin and port 5000. Render staging additionally requires the operator-managed Basic gate. Never put credentials in documentation, URLs or browser bundles.
 
 Session endpoints use the HttpOnly, SameSite Strict cookie scoped to /api/auth with Secure on deployments. Send the exact permitted Origin and `X-Bodima-CSRF: 1` for POST, PATCH and DELETE. Use application/json except for multipart property submissions and bodyless actions. Login, registration and logout expect JSON. Logout accepts an empty object. IDs below are placeholders. An error normally contains an `error` string. A proxy or gate can return text.

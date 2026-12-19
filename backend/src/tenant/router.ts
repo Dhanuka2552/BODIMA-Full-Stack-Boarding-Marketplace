@@ -48,7 +48,12 @@ tenantRouter.patch('/profile', profileLimit, (request, _response, next) => {
     }
   }
   try {
-    const updated = await User.findOneAndUpdate({ _id: id, email, role }, { $set: profile }, { returnDocument: 'after', runValidators: true })
+    const updated = await User.findOneAndUpdate({
+      _id: id, email, role, $expr: { $eq: [{ $ifNull: ['$credentialVersion', 0] }, response.locals.version] },
+    }, {
+      $set: profile,
+      ...(profile.email !== email && { $unset: { resetDigest: 1, resetExpires: 1 } }),
+    }, { returnDocument: 'after', runValidators: true })
     if (!updated) throw new HttpError(409, 'Your profile changed. Reload and try again.')
     response.json({ user: { id, role, fullName: updated.fullName, email: updated.email, phone: updated.phone } })
   } catch (error) {

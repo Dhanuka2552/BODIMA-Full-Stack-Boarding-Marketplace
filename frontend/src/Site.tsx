@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import App from './App'
+import { Policies } from './Policies'
+import { CaseHistory, SupportPage } from './Support'
+import { RecoveryPage } from './auth/Security'
 import { AccountPage, RequireAuth } from './auth/AccountPage'
 import { AuthPage } from './auth/AuthPage'
 import { SiteFooter, SiteHeader } from './components/SiteChrome'
@@ -24,6 +27,8 @@ export function Site() {
 }
 
 const pageNames: Record<string, string> = {
+  recovery: 'Password recovery', support: 'Support and reports', policies: 'Policies',
+  terms: 'Terms and Conditions', privacy: 'Privacy Policy', guidelines: 'Community Guidelines',
   properties: 'Property details', login: 'Sign in', register: 'Create an account',
   account: 'My account', notifications: 'Notifications', messages: 'Messages',
   tenant: 'Tenant dashboard', owner: 'Owner dashboard', admin: 'Administration',
@@ -65,6 +70,12 @@ function SiteRoutes() {
       <div ref={page} className="route-content">
         <Routes>
           <Route path="/" element={<App />} />
+          <Route path="/recovery" element={<RecoveryPage />} />
+          <Route path="/support" element={<SupportPage />} />
+          <Route path="/policies" element={<Policies />} />
+          <Route path="/privacy" element={<Policies section="privacy" />} />
+          <Route path="/terms" element={<Policies section="terms" />} />
+          <Route path="/guidelines" element={<Policies section="guidelines" />} />
           <Route path="/properties/:id" element={<PropertyDetail key={pathname} />} />
           <Route path="/login" element={<AuthPage key="login" />} />
           <Route path="/register" element={<AuthPage key="register" registration />} />
@@ -75,6 +86,7 @@ function SiteRoutes() {
           <Route path="/owner" element={<RequireAuth role="property_owner"><OwnerDashboard /></RequireAuth>} />
           <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>}>
             <Route index element={<AdminOverview />} />
+            <Route path="cases" element={<CaseHistory admin />} />
             <Route path="properties" element={<AdminProperties />} />
             <Route path="properties/:id" element={<AdminPropertyDetail />} />
             <Route path="users" element={<AdminUsers />} />

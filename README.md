@@ -2,6 +2,8 @@
 
 **Find your second home.**
 
+See [final zero-cost completion](docs/final-completion.md) for account security, support, moderation, current limitations and the private staging gate. Run `node test/completion.mjs` from `backend` after building with local MongoDB available. Recovery codes are delivered only to an isolated test mailbox. No live email provider is configured.
+
 Start with the [English and Sinhala project handbook index](docs/index.md), [API reference](docs/api.md) and [Phase 14 launch handbook](docs/phase-14.md). The current public launch gate is closed. Phase 14 production uses the dedicated Linux service and isolated Cloudinary storage. Older deployment notes are historical.
 
 BODIMA is a Sri Lankan boarding accommodation marketplace for university students and working professionals. The homepage loads public listings from an Express API backed by MongoDB. Property owners can manage their own submissions and photos. Tenants can update their profiles, save properties, and revisit recently viewed listings.

@@ -4,6 +4,7 @@ import multer from 'multer'
 import { Property, publicVisibility } from './property.js'
 import { parsePropertySearch, publicFields } from './public-search.js'
 import { createAuthRouter } from './auth/router.js'
+import type { TestMailbox } from './auth/security.js'
 import { HttpError } from './http-error.js'
 import { checkUploadStorage, sendImage } from './owner/images.js'
 import { applicationOrigins } from './security.js'
@@ -36,7 +37,7 @@ const handleError: ErrorRequestHandler = (error: unknown, _request, response, ne
   response.status(500).json({ error: 'The request could not be completed.' })
 }
 
-export function createApp() {
+export function createApp(mailbox?: TestMailbox) {
   const production = process.env.NODE_ENV === 'production'
   const allowedOrigins = applicationOrigins(production, process.env.APP_ORIGINS)
   const app = express()
@@ -87,7 +88,7 @@ export function createApp() {
     next()
   })
 
-  app.use('/api/auth', createAuthRouter(allowedOrigins))
+  app.use('/api/auth', createAuthRouter(allowedOrigins, mailbox))
 
   app.get('/api/health', (_request, response) => {
     const ready = mongoose.connection.readyState === 1

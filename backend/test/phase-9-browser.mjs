@@ -132,6 +132,13 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
     console.log('Local Chromium browser: %s (%s)', browser, (await send('Browser.getVersion')).product)
     if (verifyPremium) {
       await (await import('./phase-12-browser.mjs')).verifyPremiumUI({ send, run, goto, see, click, fill, viewport, until })
+      await goto('/recovery')
+      await see('Recovery email is unavailable')
+      for (const path of ['/privacy', '/terms', '/guidelines']) {
+        await goto(path)
+        await until(() => run(value => location.pathname === value && document.querySelector('main h1') &&
+          document.querySelector('main').innerText.includes('Draft for owner'), path), 'policy ' + path)
+      }
     }
     await goto('/')
     await see('Find your')
@@ -206,6 +213,47 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
     assert.ok(await run(ids => ids.every(id => !document.querySelector(id + ' [role=alert]')), sections))
     console.log('PASS browser desktop, 390px and 320px: guest redirect, registration, booking cancellation and acceptance, inquiry response, persisted history, and retry after request failures')
     if (verifyCommunication) await verifyCommunication({ send, run, goto, see, click, fill, login, logout, viewport, until })
+    if (verifyPremium) {
+      await goto('/support?property=' + propertyId)
+      await see('Your requests')
+      await viewport(320, 800, true)
+      const labelled = () => run(() => [...document.querySelectorAll('main input, main select, main textarea')]
+        .every(el => el.labels?.length > 0))
+      assert.ok(await labelled())
+      const tree = await send('Accessibility.getFullAXTree')
+      assert.ok(tree.nodes.some(node => node.role?.value === 'textbox' && node.name?.value?.includes('What happened?')))
+      assert.ok(tree.nodes.some(node => node.role?.value === 'button' && node.name?.value === 'Send request'))
+      await fill({ 'main textarea': 'Isolated listing review request' })
+      await click('Send request', 'main button')
+      await see('Request received')
+      await see('Isolated listing review request')
+      await goto('/account')
+      await see('Account security')
+      await click('Request account deletion', 'main summary')
+      assert.ok(await labelled())
+      await fill({ 'details input[name=currentPassword]': password })
+      await run(() => document.querySelector('details input[type=checkbox]').click())
+      await click('Submit deletion request', 'details button')
+      await see('Your account is still active')
+      await goto('/support')
+      await see('Confirm withdrawal')
+      await run(() => document.querySelector('article input[type=checkbox]').click())
+      await click('Withdraw deletion request', 'article button')
+      await see('Deletion request withdrawn')
+      await viewport(1280, 900, false)
+      await logout()
+      await login('admin@example.test')
+      await see('Overview')
+      await goto('/admin/cases')
+      await see('Isolated listing review request')
+      await viewport(768, 900, false)
+      assert.ok(await labelled())
+      await fill({ 'main select': 'resolved', 'main textarea': 'Reviewed', 'main input[name=currentPassword]': password })
+      await click('Confirm decision', 'main button')
+      await see('Decision recorded')
+      await see('No cases on this page')
+      console.log('PASS browser draft policies, recovery notice, form labels, reports, deletion withdrawal and admin resolution')
+    }
   } finally {
     socket?.close()
     for (const child of [chrome, vite]) {

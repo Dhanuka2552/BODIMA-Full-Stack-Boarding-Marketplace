@@ -6,6 +6,7 @@ const navigation = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin/properties', label: 'Properties', icon: Building2 },
   { to: '/admin/users', label: 'Users', icon: UsersRound },
+  { to: '/admin/cases', label: 'Support and reports', icon: ClipboardCheck },
 ]
 
 const statistics = [

@@ -64,6 +64,7 @@ export function PropertyDetail() {
         <FavoriteFeedback showLoadError />
         {historyError && <p className="mt-3 text-sm" role="alert">{historyError}</p>}
         {property.acceptsRequests && <PropertyRequests id={property._id} />}
+        <Link className="mt-5 inline-block text-sm text-brand-accent underline" to={'/support?property=' + property._id}>Report this listing</Link>
       </div>}
     </main>
   )

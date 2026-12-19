@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { roleLabels, type Role } from './api'
 import { useAuth } from './context'
+import { SecuritySettings } from './Security'
 
 export function RequireAuth({ children, role }: { children: ReactNode; role?: Role }) {
   const auth = useAuth()
@@ -38,6 +39,7 @@ export function AccountPage() {
         {user.role === 'property_owner' && <Link className="button button-primary" to="/owner">Owner dashboard</Link>}
         {user.role === 'admin' && <Link className="button button-primary" to="/admin">Admin dashboard</Link>}
       </div>
+      <SecuritySettings />
     </AccountLayout>
   )
 }
