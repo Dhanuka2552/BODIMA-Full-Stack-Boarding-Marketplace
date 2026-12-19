@@ -1,0 +1,33 @@
+(bodima) {
+	root * "{args[0]}"
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+	@api path /api /api/*
+	handle @api {
+		request_body {
+			max_size 26MiB
+		}
+		reverse_proxy 127.0.0.1:{args[1]} {
+			# No trusted upstream proxies. Caddy replaces client X-Forwarded-*.
+			header_up -Forwarded
+		}
+	}
+	handle {
+		header Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'; img-src 'self' blob: data:"
+		@asset path /assets/* /images/*
+		handle @asset {
+			file_server
+		}
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

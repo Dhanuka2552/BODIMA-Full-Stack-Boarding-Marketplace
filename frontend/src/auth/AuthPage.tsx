@@ -1,7 +1,7 @@
 import { ArrowRight, Eye, EyeOff, House } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import type { Role } from './api'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import type { Registration } from './api'
 import { useAuth } from './context'
 
 function PasswordField({ id, label, registration }: { id: string; label: string; registration: boolean }) {
@@ -24,13 +24,25 @@ function PasswordField({ id, label, registration }: { id: string; label: string;
 
 export function AuthPage({ registration = false }: { registration?: boolean }) {
   const auth = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
-  const destination = location.state?.from === '/owner' ? '/owner' : '/account'
+  const from: unknown = location.state?.from
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  if (auth.user) return <Navigate to={destination} replace />
+  if (auth.user) {
+    if (typeof from === 'string' && /^\/support(?:\?(property|conversation)=[a-f\d]{24})?$/i.test(from)) {
+      return <Navigate to={from} replace />
+    }
+    if (typeof from === 'string' && (from === '/notifications' || /^\/messages(?:\/[a-f\d]{24})?$/i.test(from))) {
+      return <Navigate to={from} replace />
+    }
+    if (auth.user.role === 'admin') return <Navigate to={typeof from === 'string' && from.startsWith('/admin/') ? from : '/admin'} replace />
+    if (auth.user.role === 'tenant') {
+      const returnTo = typeof from === 'string' && /^\/properties\/[a-f\d]{24}$/i.test(from) ? from : null
+      return <Navigate to={returnTo ?? (from === '/tenant#saved' ? from : '/tenant')} replace />
+    }
+    return <Navigate to={from === '/owner' && auth.user.role === 'property_owner' ? '/owner' : '/account'} replace />
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -49,11 +61,10 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
     setPending(true)
     try {
       if (registration) {
-        await auth.register({ ...credentials, fullName: value('fullName'), phone: value('phone'), confirmPassword, role: value('role') as Role })
+        await auth.register({ ...credentials, fullName: value('fullName'), phone: value('phone'), confirmPassword, role: value('role') as Registration['role'] })
       } else {
         await auth.login(credentials)
       }
-      navigate(destination, { replace: true })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Please try again.')
     } finally {
@@ -108,6 +119,10 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
               {pending ? 'Please wait…' : registration ? 'Create account' : 'Log in'} <ArrowRight size={17} aria-hidden="true" />
             </button>
           </form>
+          {!registration && location.search === '?changed=1' && <p role="status">Password updated. Sign in again.</p>}
+          <Link className="mt-4 inline-block text-sm text-brand-accent underline" to={registration ? '/policies' : '/recovery'}>
+            {registration ? 'Review draft policies and guidelines' : 'Forgot password?'}
+          </Link>
           <p className="mt-5 text-sm text-muted">
             {registration ? 'Already have an account? ' : 'New to BODIMA? '}
             <Link className="font-semibold text-brand-accent underline underline-offset-4" to={registration ? '/login' : '/register'} state={location.state}>{registration ? 'Log in' : 'Create an account'}</Link>

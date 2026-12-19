@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose'
 
-export const roles = ['tenant', 'property_owner'] as const
+export const publicRoles = ['tenant', 'property_owner'] as const
+export const roles = [...publicRoles, 'admin'] as const
 export type Role = typeof roles[number]
 
 const userSchema = new Schema({
@@ -8,7 +9,12 @@ const userSchema = new Schema({
   email: { type: String, required: true, trim: true, lowercase: true, unique: true, maxlength: 254 },
   phone: { type: String, required: true, maxlength: 16 },
   passwordHash: { type: String, required: true, select: false },
+  credentialVersion: { type: Number, default: 0, select: false },
+  resetDigest: { type: String, select: false },
+  resetExpires: { type: Date, select: false },
   role: { type: String, enum: roles, required: true },
+  favoriteProperties: { type: [Schema.Types.ObjectId], default: undefined },
+  recentlyViewedProperties: { type: [Schema.Types.ObjectId], default: undefined },
 }, { timestamps: true, collection: 'users' })
 
 const sessionSchema = new Schema({

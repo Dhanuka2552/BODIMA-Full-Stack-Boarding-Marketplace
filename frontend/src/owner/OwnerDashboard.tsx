@@ -1,7 +1,11 @@
 import { Building2, CalendarClock, CircleCheck, House, MapPin, Plus, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { MessagingSection } from '../communication/Messages'
+import { DashboardSectionLink } from '../components/DashboardSectionLink'
 import { apiBaseUrl } from '../data/api'
-import { ownerRequest, type DashboardData, type OwnedProperty } from './api'
+import { RequestHistory } from '../requests/RequestHistory'
+import { ownerRequest, statusLabels, type DashboardData, type OwnedProperty } from './api'
 import { PropertyForm } from './PropertyForm'
 
 const statCards = [
@@ -12,11 +16,19 @@ const statCards = [
 ] as const
 
 const rentFormat = new Intl.NumberFormat('en-LK')
-const statusLabels = { draft: 'Draft', pending: 'Pending approval', published: 'Published', archived: 'Archived' }
+const statusStyles: Record<OwnedProperty['status'], string> = {
+  pending: 'bg-amber-50 text-amber-900',
+  published: 'bg-brand-background text-brand-dark',
+  rejected: 'bg-red-50 text-red-900',
+  draft: 'bg-slate-100 text-slate-800',
+  archived: 'bg-slate-100 text-slate-800',
+}
 
 type DashboardState = { status: 'loading' | 'error' } | { status: 'ready'; data: DashboardData }
 
 export function OwnerDashboard() {
+  const { hash } = useLocation()
+  const activeSection = !hash || hash.startsWith('#property-') ? '#owner-listings-heading' : hash
   const [dashboard, setDashboard] = useState<DashboardState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [editor, setEditor] = useState<'new' | OwnedProperty | null>(null)
@@ -64,6 +76,12 @@ export function OwnerDashboard() {
   }
 
   const data = dashboard.status === 'ready' ? dashboard.data : null
+  useEffect(() => {
+    if (data && (hash === '#owner-listings-heading' || hash.startsWith('#property-'))) {
+      const target = document.getElementById(hash.slice(1)) ?? document.getElementById('owner-listings-heading')
+      target?.scrollIntoView()
+    }
+  }, [data, hash])
   return (
     <main id="main-content" tabIndex={-1} className="bg-brand-background">
       <div className="container-shell section-space">
@@ -84,6 +102,12 @@ export function OwnerDashboard() {
                 <Plus size={18} aria-hidden="true" /> Add property
               </button>
             </header>
+            <nav aria-label="Owner dashboard sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brand-dark">
+              <DashboardSectionLink section="owner-listings-heading" current={activeSection}>Your properties</DashboardSectionLink>
+              <DashboardSectionLink section="booking-requests">Booking Requests</DashboardSectionLink>
+              <DashboardSectionLink section="inquiries">Property Inquiries</DashboardSectionLink>
+              <DashboardSectionLink section="messages">Messages</DashboardSectionLink>
+            </nav>
             {notice && <p className="mt-4 text-sm font-semibold text-brand-dark" role="status">{notice}</p>}
             {error && <p className="mt-4 text-sm text-red-800" role="alert">{error}</p>}
             {dashboard.status === 'loading' && <p className="py-8 text-sm text-muted" role="status">Loading properties…</p>}
@@ -106,12 +130,14 @@ export function OwnerDashboard() {
                 </dl>
                 <section className="mt-8" aria-labelledby="owner-listings-heading">
                   <h2 id="owner-listings-heading" className="section-title">Your properties</h2>
+                  {hash.startsWith('#property-') && !data.properties.some(property => hash === `#property-${property.id}`) &&
+                    <p className="mt-2 text-sm text-muted">The property from this notification is no longer on your dashboard.</p>}
                   {!data.properties.length ? (
                     <p className="owner-panel-light mt-4 text-sm text-muted">Your properties will appear here after you add your first listing.</p>
                   ) : (
                     <div className="mt-4 grid gap-4 lg:grid-cols-2">
                       {data.properties.map(property => (
-                        <article className="owner-listing" key={property.id}>
+                        <article className="owner-listing scroll-mt-24" key={property.id} id={`property-${property.id}`}>
                           {property.images[0] && <img src={apiBaseUrl + property.images[0].src} width="120" height="112" alt={property.images[0].alt} loading="lazy" />}
                           <div className="min-w-0 flex-1">
                             <h3 className="break-words font-semibold">{property.title}</h3>
@@ -119,8 +145,9 @@ export function OwnerDashboard() {
                             <p className="mt-2 text-sm font-semibold text-brand-dark">LKR {rentFormat.format(property.monthlyRent)} / month</p>
                             <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
                               <span className="rounded bg-brand-background px-2 py-1 text-brand-dark">{property.isAvailable ? 'Available' : 'Occupied'}</span>
-                              <span className={`rounded px-2 py-1 ${property.status === 'pending' ? 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-800'}`}>{statusLabels[property.status]}</span>
+                              <span className={`rounded px-2 py-1 ${statusStyles[property.status]}`}>{statusLabels[property.status]}</span>
                             </div>
+                            {property.rejectionReason && <p className="mt-3 text-sm break-words text-red-800">Rejection reason: {property.rejectionReason}</p>}
                             {confirmId === property.id ? (
                               <div className="mt-3">
                                 <p className="text-sm text-muted">Delete this property and its photos?</p>
@@ -143,6 +170,8 @@ export function OwnerDashboard() {
                 </section>
               </>
             )}
+            <RequestHistory scope="owner" />
+            <MessagingSection />
           </>
         )}
       </div>

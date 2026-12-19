@@ -1,13 +1,15 @@
 import express, { type Request } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { deliverPropertyEvents } from '../communication/delivery.js'
+import { protectedLimit } from '../limits.js'
 import mongoose from 'mongoose'
+import { isDeepStrictEqual } from 'node:util'
 import { HttpError } from '../http-error.js'
 import { Property } from '../property.js'
 import { imageUpload, maxImages, removeImages, saveImages, sendImage } from './images.js'
 import { parseProperty, retainedNames } from './validation.js'
 
 export const ownerProperties = express.Router()
-const mutationLimit = rateLimit({
+const mutationLimit = protectedLimit('owner', {
   windowMs: 15 * 60 * 1000,
   limit: 40,
   keyGenerator: (_request, response) => ownerId(response),
@@ -33,10 +35,10 @@ async function ownedProperty(value: unknown, owner: string) {
 
 function ownerView(property: InstanceType<typeof Property>) {
   const { _id, title, description, address, location, monthlyRent, securityDeposit, roomType,
-    genderPreference, amenities, nearbyUniversities, contact, isAvailable, status, images } = property
+    genderPreference, amenities, nearbyUniversities, contact, isAvailable, status, rejectionReason, images } = property
   return {
     id: String(_id), title, description, address, location, monthlyRent, securityDeposit,
-    roomType, genderPreference, amenities, nearbyUniversities, contact, isAvailable, status,
+    roomType, genderPreference, amenities, nearbyUniversities, contact, isAvailable, status, rejectionReason,
     images: images.map(image => ({
       name: image.filename,
       alt: image.alt,
@@ -112,9 +114,18 @@ ownerProperties.patch('/:id', mutationLimit, async (request, response, next) => 
   const previous = property.images.flatMap(image => image.filename ? [image.filename] : [])
   const retained = retainedNames(request.body?.retain, previous)
   imageCount(retained.length + uploads.length)
+  const stored: Record<string, unknown> = property.toObject()
+  const materialChange = uploads.length > 0 || !isDeepStrictEqual(previous, retained) ||
+    Object.entries(input).some(([field, value]) => field !== 'isAvailable' && !isDeepStrictEqual(stored[field], value))
   const added = await saveImages(uploads)
   try {
-    property.set({ ...input, status: 'pending', images: [...retained, ...added].map(name => imageEntry(property.id, name, input.title)) })
+    property.set(input)
+    if (materialChange) {
+      property.set({
+        status: 'pending', rejectionReason: undefined, reviewedAt: undefined, reviewedBy: undefined,
+        images: [...retained, ...added].map(name => imageEntry(property.id, name, input.title)),
+      })
+    }
     await property.save()
   } catch (error) {
     await removeImages(added)
@@ -126,7 +137,14 @@ ownerProperties.patch('/:id', mutationLimit, async (request, response, next) => 
 
 ownerProperties.delete('/:id', mutationLimit, async (request, response) => {
   const property = await ownedProperty(request.params.id, ownerId(response))
-  const result = await Property.deleteOne({ _id: property._id, ownerId: ownerId(response), isDemo: false, __v: property.get('__v') })
+  try {
+    await deliverPropertyEvents(property._id)
+  } catch {
+    throw new HttpError(503, 'Review notifications are still being saved. Try deleting again shortly.')
+  }
+  const result = await Property.deleteOne({
+    _id: property._id, ownerId: ownerId(response), isDemo: false, __v: property.get('__v'), 'notificationEvents._id': { $exists: false },
+  })
   if (!result.deletedCount) throw new HttpError(409, 'The property changed. Refresh the dashboard and try again.')
   await removeImages(property.images.flatMap(image => image.filename ? [image.filename] : []))
   response.status(204).end()

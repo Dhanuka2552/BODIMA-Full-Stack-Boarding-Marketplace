@@ -79,8 +79,8 @@ export function PropertyForm({ property, onCancel, onSaved }: {
 
     setSaving(true)
     try {
-      await ownerRequest<OwnedProperty>(property ? `/${property.id}` : '', property ? 'PATCH' : 'POST', body)
-      onSaved(property ? 'Property updated and submitted for approval.' : 'Property submitted for approval.')
+      const saved = await ownerRequest<OwnedProperty>(property ? `/${property.id}` : '', property ? 'PATCH' : 'POST', body)
+      onSaved(saved.status === 'pending' ? 'Property submitted for approval.' : 'Property updated.')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to save the property.')
     } finally {
@@ -94,7 +94,7 @@ export function PropertyForm({ property, onCancel, onSaved }: {
         <ArrowLeft size={17} aria-hidden="true" /> Back to dashboard
       </button>
       <h1 className="section-title">{property ? 'Edit property' : 'Add property'}</h1>
-      <p className="mt-2 text-sm text-muted">Your listing will be pending approval after you submit it.</p>
+      <p className="mt-2 text-sm text-muted">{property ? 'Changes to listing details or photos require another review.' : 'Your listing will be pending approval after you submit it.'}</p>
       <form className="mt-6" onSubmit={submit} aria-busy={saving}>
         <fieldset className="grid gap-5" disabled={saving}>
           <section className="owner-panel-light" aria-labelledby="property-details-heading">
@@ -103,10 +103,10 @@ export function PropertyForm({ property, onCancel, onSaved }: {
               <Field label="Title" name="title" initial={property?.title} limit={160} />
               <Field label="Location" name="location" initial={property?.location} limit={100} />
               <div className="sm:col-span-2"><Field label="Address" name="address" initial={property?.address} limit={250} /></div>
-              <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">
-                Description
-                <textarea className="auth-input min-h-26 py-2.5 font-normal" name="description" defaultValue={property?.description} maxLength={4000} required />
-              </label>
+              <div className="grid gap-1.5 text-sm font-semibold sm:col-span-2">
+                <label htmlFor="property-description">Description</label>
+                <textarea id="property-description" className="auth-input min-h-26 py-2.5 font-normal" name="description" defaultValue={property?.description} maxLength={4000} required />
+              </div>
               <Field label="Monthly rent (LKR)" name="monthlyRent" type="number" initial={property?.monthlyRent} />
               <Field label="Security deposit (LKR)" name="securityDeposit" type="number" initial={property?.securityDeposit ?? 0} />
               <div className="grid gap-1.5 text-sm font-semibold">

@@ -10,15 +10,8 @@ export interface Listing {
   roomType: typeof roomTypes[number]
   genderPreference: typeof guestPreferences[number]
   amenities: readonly string[]
+  nearbyUniversities?: readonly string[]
   images: readonly { src: string; alt: string }[]
   isDemo: boolean
+  isAvailable?: boolean
 }
-
-export interface Filters {
-  location: string
-  budget: string
-  roomType: string
-  genderPreference: string
-}
-
-export const emptyFilters: Filters = { location: '', budget: '', roomType: '', genderPreference: '' }

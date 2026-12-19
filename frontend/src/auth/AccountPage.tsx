@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import type { Role } from './api'
+import { roleLabels, type Role } from './api'
 import { useAuth } from './context'
+import { SecuritySettings } from './Security'
 
 export function RequireAuth({ children, role }: { children: ReactNode; role?: Role }) {
   const auth = useAuth()
@@ -14,7 +15,7 @@ export function RequireAuth({ children, role }: { children: ReactNode; role?: Ro
       <button className="button button-outline mt-4" onClick={auth.refresh}>Try again</button>
     </AccountLayout>
   )
-  if (!auth.user) return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  if (!auth.user) return <Navigate to="/login" state={{ from: location.pathname + location.hash }} replace />
   if (role && role !== auth.user.role) return <Navigate to="/account" replace />
   return children
 }
@@ -31,11 +32,14 @@ export function AccountPage() {
       <h1 className="section-title">Your account</h1>
       <p className="mt-4 font-semibold">{user.fullName}</p>
       <p className="mt-1 break-all text-sm text-muted">{user.email}</p>
-      <p className="mt-1 text-sm text-muted">{user.role === 'tenant' ? 'Tenant' : 'Property owner'}</p>
+      <p className="mt-1 text-sm text-muted">{roleLabels[user.role]}</p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Link className="button button-outline" to="/#boardings">Find Boarding</Link>
+        {user.role === 'tenant' && <Link className="button button-primary" to="/tenant">Tenant dashboard</Link>}
         {user.role === 'property_owner' && <Link className="button button-primary" to="/owner">Owner dashboard</Link>}
+        {user.role === 'admin' && <Link className="button button-primary" to="/admin">Admin dashboard</Link>}
       </div>
+      <SecuritySettings />
     </AccountLayout>
   )
 }
