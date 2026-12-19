@@ -57,4 +57,6 @@ jobs:
         working-directory: backend
         env:
           PHASE9_CHROME: /usr/bin/google-chrome
-        run: node test/phase-9.mjs --isolated --phase-10 --phase-12 --browser
+        run: |
+          node test/phase-9.mjs --isolated --phase-10 --phase-12 --browser
+          node test/portfolio-browser.mjs

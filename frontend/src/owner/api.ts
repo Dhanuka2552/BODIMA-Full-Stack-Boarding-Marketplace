@@ -1,3 +1,4 @@
+import { demoRequest } from '../data/simulation'
 import { apiBaseUrl } from '../data/api'
 import type { guestPreferences, roomTypes } from '../data/listings'
 
@@ -35,6 +36,7 @@ export interface DashboardData {
 export const ownerApiUrl = `${apiBaseUrl}/api/auth/owner/properties`
 
 export async function ownerRequest<T>(path = '', method = 'GET', body?: FormData, signal?: AbortSignal): Promise<T> {
+  if (import.meta.env.MODE === 'portfolio') return demoRequest("owner/properties" + path, method, body) as T
   const timeout = AbortSignal.timeout(method === 'GET' ? 10000 : 90000)
   const response = await fetch(`${ownerApiUrl}${path}`, {
     method, body, credentials: 'include',

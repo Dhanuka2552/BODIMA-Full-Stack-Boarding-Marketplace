@@ -1,3 +1,4 @@
+import { demoRequest } from '../data/simulation'
 import { useEffect, useState } from 'react'
 import type { Role } from '../auth/api'
 import { apiBaseUrl } from '../data/api'
@@ -59,6 +60,7 @@ const adminApi = `${apiBaseUrl}/api/auth/admin`
 export async function adminRequest<T>(path: string, signal?: AbortSignal, decision?: {
   action: 'approve' | 'reject'; revision: number; reason?: string
 }): Promise<T> {
+  if (import.meta.env.MODE === 'portfolio') return demoRequest("admin" + path, decision ? "PATCH" : "GET", decision) as T
   const timeout = AbortSignal.timeout(10000)
   const response = await fetch(adminApi + path, {
     credentials: 'include',

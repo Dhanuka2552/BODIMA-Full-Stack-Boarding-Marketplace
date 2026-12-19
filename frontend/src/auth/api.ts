@@ -1,3 +1,4 @@
+import { demoRequest } from '../data/simulation'
 import { apiBaseUrl } from '../data/api'
 
 export type Role = 'tenant' | 'property_owner' | 'admin'
@@ -35,6 +36,7 @@ export async function authRequest(path: string, body?: object): Promise<User | n
 }
 
 export async function accountRequest<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T | null> {
+  if (import.meta.env.MODE === 'portfolio') return demoRequest(path, method, body) as T
   let response: Response
   try {
     response = await fetch(`${apiBaseUrl}/api/auth/${path}`, {

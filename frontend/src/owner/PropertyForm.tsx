@@ -55,7 +55,7 @@ export function PropertyForm({ property, onCancel, onSaved }: {
     event.preventDefault()
     if (saving) return
     setError('')
-    if (!existing.length && !uploads.length) {
+    if (import.meta.env.MODE !== 'portfolio' && !existing.length && !uploads.length) {
       setError('Add at least one property image.')
       return
     }
@@ -139,7 +139,7 @@ export function PropertyForm({ property, onCancel, onSaved }: {
               <Field label="Contact email (optional)" name="contactEmail" initial={property?.contact?.email} type="email" limit={254} required={false} />
             </div>
           </section>
-          <section className="owner-panel-light" aria-labelledby="property-photos-heading">
+          {import.meta.env.MODE === 'portfolio' ? <p>Demo listings use a sample photo. Uploads are disabled.</p> : <section className="owner-panel-light" aria-labelledby="property-photos-heading">
             <h2 id="property-photos-heading" className="text-lg font-semibold">Property photos</h2>
             <p id="photo-help" className="mt-1 text-sm text-muted">Add 1 to 6 JPEG, PNG, or WebP images, up to 4 MB each.</p>
             <label className="mt-4 grid gap-2 rounded-xl border border-dashed border-brand-primary bg-brand-background p-4 text-sm text-brand-dark">
@@ -159,7 +159,7 @@ export function PropertyForm({ property, onCancel, onSaved }: {
                 </li>)}
               </ul>
             )}
-          </section>
+          </section>}
           {error && <p className="text-sm text-red-800" role="alert">{error}</p>}
           <div className="flex flex-wrap gap-3">
             <button className="button button-primary disabled:opacity-60" type="submit">{saving ? 'Saving…' : property ? 'Save changes' : 'Submit property'}</button>

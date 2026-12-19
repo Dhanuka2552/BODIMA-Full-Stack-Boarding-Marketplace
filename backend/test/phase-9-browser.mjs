@@ -13,7 +13,7 @@ async function until(check, label, attempts = 100) {
   throw new Error('Browser check timed out: ' + label)
 }
 
-export async function runBrowser({ apiPort, password, propertyId, moveIn, verifyCommunication, verifyPremium }) {
+export async function runBrowser({ apiPort, password, propertyId, moveIn, verifyCommunication, verifyPremium, portfolio }) {
   const origin = 'http://127.0.0.1:5173'
   const frontend = resolve('../frontend')
   const root = resolve('dist')
@@ -38,12 +38,14 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
       assert.equal(code, 0, 'Build with the isolated API base URL')
     }
     const preview = verifyPremium ? ['preview', '--outDir', outDir] : []
-    vite = spawn(process.execPath, [viteBin, ...preview, '--host', '127.0.0.1', '--port', '5173', '--strictPort'],
-      { ...viteOptions, stdio: 'ignore' })
-    await until(async () => {
-      if (vite.exitCode !== null) throw new Error('Disposable Vite server could not start on 127.0.0.1:5173.')
-      return fetch(origin).then(response => response.ok).catch(() => false)
-    }, 'Vite startup')
+    if (!portfolio) {
+      vite = spawn(process.execPath, [viteBin, ...preview, '--host', '127.0.0.1', '--port', '5173', '--strictPort'],
+        { ...viteOptions, stdio: 'ignore' })
+      await until(async () => {
+        if (vite.exitCode !== null) throw new Error('Disposable Vite server could not start on 127.0.0.1:5173.')
+        return fetch(origin).then(response => response.ok).catch(() => false)
+      }, 'Vite startup')
+    }
     chrome = spawn(browser, [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
       '--user-data-dir=' + profile, 'about:blank',
@@ -115,6 +117,11 @@ export async function runBrowser({ apiPort, password, propertyId, moveIn, verify
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile })
       await until(() => run(expected => innerWidth === expected && document.documentElement.scrollWidth === document.documentElement.clientWidth, width),
         width + 'px viewport without horizontal overflow')
+    }
+    if (portfolio) {
+      await send('Page.enable')
+      await portfolio({ run, send, click, fill, see, viewport, until })
+      return
     }
     const logout = async () => {
       await click('Log out')

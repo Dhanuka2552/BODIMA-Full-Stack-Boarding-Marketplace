@@ -39,7 +39,7 @@ export function AccountPage() {
         {user.role === 'property_owner' && <Link className="button button-primary" to="/owner">Owner dashboard</Link>}
         {user.role === 'admin' && <Link className="button button-primary" to="/admin">Admin dashboard</Link>}
       </div>
-      <SecuritySettings />
+      {import.meta.env.MODE !== 'portfolio' && <SecuritySettings />}
     </AccountLayout>
   )
 }

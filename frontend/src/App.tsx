@@ -63,7 +63,7 @@ export default function App() {
             <div className="premium-hero-copy">
               <p className="premium-hero-label"><MapPin size={15} aria-hidden="true" /> Boarding in Sri Lanka</p>
               <HeroTypewriter />
-              <p className="premium-hero-description">Find a place near your university or workplace. {portfolio ? 'Explore example rooms, rent and amenities in this read-only demo.' : 'Compare rooms, monthly rent and amenities, then talk directly with the owner.'}</p>
+              <p className="premium-hero-description">Find a place near your university or workplace. Compare rooms, monthly rent and amenities, then talk directly with the owner.</p>
               <div className="premium-hero-actions">
                 <Link to={{ search, hash: '#search' }} className="button button-primary"
                   onClick={() => document.getElementById('search')?.focus({ preventScroll: true })}>Start exploring <ArrowRight size={17} aria-hidden="true" /></Link>
@@ -99,12 +99,7 @@ export default function App() {
         location={applied.filters.location} onSort={sort => move({ ...applied, sort, page: 1 }, false)}
         onClear={clearFilters}
         onPage={page => move({ ...applied, page })} onRetry={() => setAttempt(current => current + 1)} />
-      {portfolio ? (
-        <section className="container-shell section-space" id="how-it-works">
-          <h2 className="section-title">How the demo works</h2>
-          <p className="mt-3 text-muted">Choose a location, filter by rent or amenities, then open a room to compare details. All listings are fictional. Booking and messaging are disabled.</p>
-        </section>
-      ) : <MarketplaceSections />}
+      <MarketplaceSections />
     </main>
   )
 }

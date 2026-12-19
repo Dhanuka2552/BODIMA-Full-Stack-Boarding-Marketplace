@@ -35,13 +35,16 @@ export async function verifyPortfolio(host, auth, db) {
     const counters = db.collection('rate_counters')
     const before = await counters.find().toArray()
     const page = await check('/demo', 200)
-    assert.match(page, /Read-only portfolio demo/)
+    assert.match(page, /Interactive portfolio demo/)
     await check('/demo/', 200, 'HEAD')
     await check('/demo', 403, 'GET', { host: 'wrong.invalid' })
     await check('/demo', 403, 'GET', { 'X-Forwarded-Proto': 'http' })
     const bundle = await check(page.match(/src="([^"]+\.js)"/)[1], 200)
     assert.doesNotMatch(bundle, /\/api\/|cloudinary|localhost:5000|CLOUDINARY_API_SECRET|bodima_session/i)
     await check(page.match(/href="([^"]+\.css)"/)[1], 200)
+    for (const route of ['login', 'register', 'tenant', 'owner', 'admin/users', 'notifications', 'messages', 'support']) {
+      await check('/demo/' + route, 200)
+    }
     await check('/demo/favicon.svg', 200)
     await check('/demo/images/hero.webp', 200)
     for (const room of demoProperties) {

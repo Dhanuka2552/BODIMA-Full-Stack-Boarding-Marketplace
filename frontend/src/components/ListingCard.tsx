@@ -23,7 +23,7 @@ export function ListingCard({ listing, detail = false, marketplace = false }: {
           <div className="grid aspect-[16/10] place-items-center bg-brand-background text-sm text-muted">Room photo unavailable</div>
         )}
         {listing.isDemo && <span className="listing-demo absolute top-4 left-4 rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-brand-dark">Demo listing</span>}
-        {!portfolio && <FavoriteButton listing={listing} />}
+        <FavoriteButton listing={listing} />
       </div>
       <div className="listing-body p-5">
         {!detail && <h3 className="text-lg font-semibold"><Link className="hover:underline" to={`/properties/${listing._id}${portfolio ? window.location.search : ''}`}>{listing.title}</Link></h3>}
