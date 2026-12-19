@@ -55,7 +55,7 @@ Treat replies as visible to the requester. Do not include internal evidence, cre
 
 Both original archive hashes matched their sidecars and recorded values. The Phase 14 snapshot is 351,976 bytes. Expected SHA-256 is `cf2088cbacbd9d24202ab4dea5e5a99cbb963ca509fc402cee27ab67dc4a0f76`. The earlier authenticated restore recovered 15 durable records, 30 durable indexes, 15 links and two WebP originals. The counter collection was rebuilt empty with two indexes. The original protected utility passed syntax review. Its prior successful restore evidence was reused. No passphrase was requested.
 
-**Use the matching utility.** Keep Phase14-acb5c21-01 for the current staging schema. A separate operator-only Final-Support-01 utility copy expects the additional support_cases collection after the new release. It checks its indexes and user links, regenerates counters and passed an encrypted synthetic case restore. No post-deployment archive exists yet. Never point these utilities at production. Keep them out of the repository.
+**Use the matching utility.** Keep Phase14-acb5c21-01 for the earlier schema. Use the private Final-Support-01 utility for the deployed schema including support_cases. See section 7 for the verified recovery point. Never point these utilities at production. Keep them out of the repository.
 
 1. Obtain explicit approval for a physically separate encrypted device. No approved destination was identified. Do not count a second partition on the same machine.
 2. In a fresh versioned directory on that device, copy only snapshot.bd13 and snapshot.bd13.sha256. Set the file manager to refuse overwrites. Keep the passphrase in a separate password manager. Do not include the archive or any password in the PDF, GitHub or chat.
@@ -76,3 +76,30 @@ Both original archive hashes matched their sidecars and recorded values. The Pha
 6. If startup, isolation or session safety fails, stop testing and restrict access. Preserve sanitized evidence. Obtain approval to return only the application to `acb5c21d6773ecc1851de3831268e27e78ce7651`. Leave the new collection and user fields intact. **Older code ignores credentialVersion.** Before exposing the older application, arrange separately approved session invalidation, for example a JWT secret rotation, or keep access restricted through expiry of all prior sessions. Verify the gate, health, image ownership, session invalidation and data counts. Never restore over live data or roll back automatically.
 
 නව සංස්කරණය යෙදවීමට පෙර වෙනම අනුමැතිය ලබාගන්න. නිවැරදි commit අංකය පරීක්ෂා කරන්න. පරීක්ෂණ පිවිසුම් ආරක්ෂාව අක්‍රිය නොකරන්න. පෙර සංස්කරණයට යන විට පැරණි සැසි නැවත ක්‍රියාත්මක නොවන ලෙස පළමුව ආරක්ෂා කරන්න. මහජන භාවිතයට විවෘත කිරීම අනුමත කර නැත.
+
+## 7. Private live verification · 2026-12-19
+
+The operator reported a successful 65-second Render deployment of `8398f15f3ded094b1899be9dc790caa97d5fd6e6` to Bodima-staging, including build, MongoDB connection, index initialization, port 10000 and Live status. The earlier deployment instructions are historical for this release. The HTTP checks below verify behavior. They do not independently attest the running Git SHA.
+
+| Check | Observed result |
+|---|---|
+| Gate and headers | PASS. Public health 200, anonymous readiness 401 with Basic challenge, authenticated readiness 200. Health and challenge carried restrictive CSP, one-year HSTS and noindex/nofollow. |
+| Origin | PASS. Anonymous health remained public and protected readiness challenged first. Authenticated GET /api/properties with an unapproved origin returned 403 with CSP, HSTS and noindex, without Access-Control-Allow-Origin. |
+| Listing and history | PASS for sampled records. Title search returned the existing property. Its owner fetched a 255,760-byte WebP, matching the previous size. Tenant access to that private URL returned 403. One existing booking and one inquiry compared equal before and after testing. |
+| Credentials | PASS. A new synthetic tenant changed its password. Both old sessions returned 401 and a new login succeeded. Recovery availability was false and the request returned only the disabled-delivery error (503), without token or session cookie. |
+| Requests | PASS. The disposable tenant submitted and withdrew a confirmed deletion request and retained account access. No erasure. Property and inquiry-linked user reports were absent from another tenant's history. Tenant queue access and review attempts returned 403. Admin reviewed and resolved both synthetic cases and the reporter saw resolved status. Test sessions logged out. |
+| Chrome | PASS after correcting a test helper scope error. /privacy, /terms and /guidelines displayed draft notices. Authenticated /support displayed its form. All four had an h1 and no horizontal overflow at widths 390, 768 and 1440. Chrome's accessibility tree exposed the What happened? textbox and Send request button. |
+
+### Recovery point
+
+The private Final-Support-01 exporter ran in a new directory after the API checks, before the final browser login. The source stability check passed. The new 354,088-byte encrypted archive includes support_cases. Its independently recomputed SHA-256 matched the sidecar.
+
+```text
+279196296c399b2e977443569e7f288b0c5229739e601e7d3de28641a9f8bcd3
+```
+
+Authenticated readback and isolated MongoDB restoration passed, including index checks, 26 links and two images totaling 255,840 bytes. Transient counters were regenerated empty with TTL cleanup. The utility removed its isolated scratch directory. Earlier archives remain separate. No live database restore occurred. Use the independent copy procedure above with this new archive and checksum. Keep its passphrase separate.
+
+**Scope.** No additional expenditure. The synthetic account, withdrawn request and resolved reports remain in staging. Sampled history and restore checks do not establish byte equality for every earlier record. Physical screen readers, Safari, Firefox and commercial load were not tested. Independent off-device storage, recovery email delivery, policy approval and production capacity remain outstanding. This evidence covers a private portfolio deployment only.
+
+**සිංහල සාරාංශය** — පෞද්ගලික පරීක්ෂණ සේවාවේ පිවිසුම් ආරක්ෂාව, මුරපදය වෙනස් කළ පසු පැරණි සැසි දෙක අවලංගු වීම, පැමිණිලි විසඳීම සහ ගිණුම මකා දැමීමේ ඉල්ලීම ඉවත් කිරීම තහවුරු විය. පරීක්ෂා කළ වෙන්කිරීම සහ විමසීම වෙනස් වී නැත. තිර පළල තුනකදී පිටු හතර පරීක්ෂා කළෙමු. නව සංකේතනය කළ උපස්ථයේ SHA-256 අගය ගැළපුණු අතර හුදකලා ප්‍රතිස්ථාපනය සාර්ථක විය. වෙනත් උපාංගයක පිටපතක් තැබීම සහ විද්‍යුත් තැපෑලෙන් ගිණුම් ප්‍රතිසාධනය තවමත් අවශ්‍යයි. මහජන භාවිතයට විවෘත කර නැත.
