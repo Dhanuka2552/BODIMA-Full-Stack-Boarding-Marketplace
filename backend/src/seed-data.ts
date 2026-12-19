@@ -95,4 +95,4 @@ export const demoProperties = [
     status: "published",
     isDemo: true,
   },
-]
+] as const
