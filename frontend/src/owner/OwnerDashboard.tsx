@@ -135,7 +135,7 @@ export function OwnerDashboard() {
                   {!data.properties.length ? (
                     <p className="owner-panel-light mt-4 text-sm text-muted">Your properties will appear here after you add your first listing.</p>
                   ) : (
-                    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                    <div className="mt-4 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                       {data.properties.map(property => (
                         <article className="owner-listing scroll-mt-24" key={property.id} id={`property-${property.id}`}>
                           {property.images[0] && <img src={apiBaseUrl + property.images[0].src} width="120" height="112" alt={property.images[0].alt} loading="lazy" />}

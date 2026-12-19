@@ -19,7 +19,22 @@
 }
 
 @layer components {
-  .container-shell { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12; }
+  .container-shell { @apply mx-auto w-full px-5 sm:px-8 lg:px-[3%]; }
+  .property-grid {
+    @apply mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+  }
+  @media (min-width: 80rem) {
+    .tenant-properties:not(:has(.property-grid > :nth-child(3))) {
+      @apply grid grid-cols-2 gap-5;
+    }
+    .tenant-properties:not(:has(.property-grid > :nth-child(3))) .property-grid {
+      grid-template-columns: repeat(2, minmax(0, 30rem));
+    }
+  }
+  .property-grid > * { min-width: 0; overflow-wrap: anywhere; }
+  @media (min-width: 132rem) {
+    .property-grid { grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); }
+  }
   .section-space { @apply py-12 md:py-16; }
   .section-title { @apply text-2xl font-bold tracking-tight sm:text-3xl; }
   .site-brand svg { width: 1.32em; color: var(--color-brand-primary); }

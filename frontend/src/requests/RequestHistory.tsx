@@ -107,7 +107,7 @@ function History<T extends RequestItem>({ name, heading, scope, resource, empty,
       {loadError && <div className="mt-3">
         <p role="alert">{loadError}</p><button type="button" className="button button-outline mt-2" onClick={() => reload()}>Try again</button>
       </div>}
-      {data && data.page === page && !loadError && (data.items.length ? <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      {data && data.page === page && !loadError && (data.items.length ? <div className={`mt-4 grid gap-4 lg:grid-cols-2 ${data.items.length > 2 ? '2xl:grid-cols-3' : ''}`}>
         {data.items.map(row => <article key={row.id} className="auth-card min-w-0 break-words">
           <h3 className="font-semibold">{row.propertyTitle}</h3>
           <p className="mt-1 text-sm text-muted">Sent {new Date(row.createdAt).toLocaleDateString('en-LK', { timeZone: 'Asia/Colombo' })}</p>

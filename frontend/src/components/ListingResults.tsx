@@ -47,8 +47,8 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
       </div>
       <FavoriteFeedback showLoadError />
       {result.status === 'loading' && (
-        <div className="premium-listing-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-          {['first', 'second', 'third'].map(key => <div className="premium-skeleton" key={key}>
+        <div className="property-grid" aria-hidden="true">
+          {['first', 'second', 'third', 'fourth'].map(key => <div className="premium-skeleton" key={key}>
             <div className="premium-skeleton-image" />
             <div className="premium-skeleton-line" />
             <div className="premium-skeleton-line" />
@@ -62,7 +62,7 @@ export function ListingResults({ result, sort, canClear, location, onSort, onCle
         </div>
       )}
       {data && (listings.length ? (
-        <div className="premium-listing-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="property-grid">
           {listings.map(listing => <ListingCard listing={listing} key={listing._id} marketplace />)}
         </div>
       ) : (

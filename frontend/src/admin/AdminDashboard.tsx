@@ -73,7 +73,7 @@ export function AdminOverview() {
           {statistics.map(({ title, icon: Icon, entries }) => (
             <section className="owner-panel-light" key={title}>
               <h2 className="flex items-center gap-2 font-semibold"><Icon size={20} className="text-brand-accent" aria-hidden="true" />{title}</h2>
-              <dl className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
                 {entries.map(([key, label]) => (
                   <div className="rounded-xl bg-brand-background p-3" key={key}>
                     <dt className="text-sm text-muted">{label}</dt>
