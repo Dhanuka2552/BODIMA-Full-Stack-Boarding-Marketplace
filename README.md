@@ -6,11 +6,19 @@ suitable accommodation in Sri Lanka.
 
 ## 🌐 Live Demo
 
-[Visit BODIMA Website](https://bodima-staging.onrender.com)
+### [🚀 Launch BODIMA Live Demo](https://bodima-staging.onrender.com/demo)
 
-Deployed on Render with MongoDB Atlas and Cloudinary.
+Explore BODIMA directly without registration or login.
 
-> Live private staging — authorized access required.
+- Browse accommodation listings
+- Search and filter properties
+- View property details and images
+- Experience the responsive user interface
+
+**Cloud Deployment:** Render | MongoDB Atlas | Cloudinary
+
+> The public demo is a read-only portfolio demonstration using synthetic data.
+> The complete application remains protected in a private staging environment.
 
 ## ✨ Features
 
@@ -44,27 +52,43 @@ flowchart LR
     B --> D[Cloudinary]
 ```
 
+The full application uses a React frontend and an Express REST API,
+with MongoDB Atlas for persistent data and Cloudinary for image storage.
+
+The public demo uses a separate read-only frontend with synthetic
+property data.
+
 ## 🔐 Security
 
 - Secure authentication and session management
 - Role-based authorization
 - HTTPS, CSP, HSTS and CSRF protection
-- Persistent rate limiting
+- Persistent rate limiting for the private application
 - Authenticated image storage
 - Encrypted backup and recovery
+- Isolated read-only portfolio demo
 
 ## 🚀 Getting Started
+
+### Clone the repository
 
 ```bash
 git clone https://github.com/Dhanuka2552/Bodima.git
 cd Bodima
 git switch develop
+```
+
+### Install dependencies
+
+```bash
 npm ci --prefix backend
 npm ci --prefix frontend
 ```
 
 Configure the local environment using the repository
 configuration templates.
+
+### Run the application
 
 Start the backend and frontend in separate terminals.
 
@@ -73,13 +97,16 @@ npm run dev --prefix backend
 npm run dev --prefix frontend
 ```
 
-Frontend: http://localhost:5173
+Frontend: `http://localhost:5173`
+
+Backend: `http://localhost:5000`
 
 ## ✅ Project Status
 
 - Full-stack development — Completed
 - Automated and manual testing — Passed
-- Private cloud staging deployment — Live
+- Cloud staging deployment — Live
+- Public portfolio demo — Deployed
 - GitHub Actions CI — Passed
 - Encrypted backup and recovery — Verified
 
@@ -87,9 +114,12 @@ Public commercial launch remains pending.
 
 ## 👨‍💻 Developer
 
-**Dhanuka Neranjan Wijesuriya**
+### Dhanuka Neranjan Wijesuriya
 
-BSc (Hons) Information Technology | Horizon Campus
+BSc (Hons) Information Technology Undergraduate  
+Horizon Campus, Sri Lanka
+
+Aspiring Full-Stack Developer & Software Engineer
 
 [GitHub](https://github.com/Dhanuka2552) |
 [LinkedIn](https://www.linkedin.com/in/dhanuka-neranjan-0309202a1/) |
@@ -97,4 +127,4 @@ BSc (Hons) Information Technology | Horizon Campus
 
 ---
 
-**BODIMA — Find Your Second Home.**
+### ❤️ BODIMA — Find Your Second Home.
